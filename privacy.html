@@ -1,35 +1,94 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Datenschutzerklärung - BrainGap</title>
-  <style>
-    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; line-height: 1.6; max-width: 750px; margin: 40px auto; padding: 0 20px; color: #1a202c; background: #010a13; color: #cbd5e1; }
-    h1 { color: #f59e0b; border-bottom: 1px solid #334155; padding-bottom: 12px; }
-    h2 { color: #38bdf8; margin-top: 28px; }
-    p, li { color: #94a3b8; font-size: 15px; }
-    a { color: #38bdf8; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Datenschutzerklärung · BrainGap.gg</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;line-height:1.6;max-width:720px;margin:0 auto;padding:24px 16px 48px;background:#010A13;color:#CBD5E1}
+h1{color:#C89B3C;font-size:26px;margin:8px 0 4px}h2{color:#F0E6D2;font-size:18px;margin:28px 0 6px}p,li,dd{font-size:15px;color:#CBD5E1}
+dt{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#94A3B8;margin-top:10px}dd{margin:2px 0 0}a{color:#0AC8B9}
+nav{display:flex;gap:0 14px;flex-wrap:wrap;font-size:15px}nav a{display:inline-block;min-height:44px;line-height:44px}.sub{color:#94A3B8;font-size:14px;margin:0}hr{border:0;border-top:1px solid #1E2D3D;margin:40px 0 8px}
+</style>
 </head>
 <body>
-  <h1>Datenschutzerklärung für BrainGap</h1>
-  <p>Stand: Oktober 2026</p>
-
-  <h2>1. Überblick</h2>
-  <p>BrainGap ist ein privates, nicht-kommerzielles Fan- und Trainingsprojekt für League of Legends. Wir nehmen den Schutz deiner Daten sehr ernst.</p>
-
-  <h2>2. Erhebung und Speicherung von Daten</h2>
-  <p>Wenn du die App als Gast nutzt, werden alle Daten (Spiele, Punkte, Einstellungen) ausschließlich lokal im Speicher deines Geräts (LocalStorage) gesichert.</p>
-  <p>Wenn du dich mit E-Mail-Adresse und Passwort registrierst, werden deine Authentifizierungsdaten sowie deine Spieldaten (Beschwörername, LP, Rangstufe, Level, gewählte Champions) verschlüsselt in unserer Supabase-Cloud-Datenbank gespeichert, um geräteübergreifendes Spielen und die globale Rangliste zu ermöglichen.</p>
-
-  <h2>3. Externe Dienste & Drittanbieter</h2>
-  <p>Die App nutzt CDN-Ressourcen von Riot Games (Data Dragon) und CommunityDragon zur Darstellung von Spielgrafiken. Dabei wird aus technischen Gründen deine IP-Adresse an diese Server übermittelt.</p>
-
-  <h2>4. Löschung deiner Daten</h2>
-  <p>Du kannst deinen Account und alle zugehörigen Daten jederzeit direkt in den Einstellungen der App („Abmelden und Profil löschen“) unwiderruflich entfernen.</p>
-
-  <h2>5. Rechtlicher Hinweis</h2>
-  <p>BrainGap.gg isn’t endorsed by Riot Games and doesn’t reflect the views or opinions of Riot Games or anyone officially involved in producing or managing League of Legends. League of Legends and Riot Games are trademarks or registered trademarks of Riot Games, Inc. League of Legends © Riot Games, Inc.</p>
+<nav><a href="./">← BrainGap.gg</a><a href="impressum.html">Impressum</a><a href="privacy.html">Datenschutz</a></nav>
+<main>
+<h1>Datenschutzerklärung</h1>
+<p class="sub">Informationen gemäß DSGVO</p>
+<h2>Verantwortlicher</h2>
+<p>Verantwortlich für die Datenverarbeitung ist der im Impressum genannte Betreiber.</p>
+<dl><dt>Kontakt für Datenschutzfragen</dt><dd><a href="mailto:hammaog@gmail.com">hammaog@gmail.com</a></dd></dl>
+<h2>Überblick</h2>
+<p>BrainGap.gg verarbeitet nur die Daten, die für das Spiel, deinen Spielstand und das optionale Cloud-Konto nötig sind. Es gibt keine Werbenetzwerke und keine Analyse- oder Tracking-Dienste.</p>
+<h2>Lokale Speicherung auf deinem Gerät</h2>
+<p>Die App speichert Daten im Speicher deines Browsers (localStorage und sessionStorage). Sie verlassen dein Gerät nur, wenn du ein Cloud-Konto nutzt.</p>
+<ul><li>Spielstand (braingap.v2): Rang, LP, Herzen, Profil, Mastery-Punkte, Verlauf und Fortschritt</li><li>Zeitstempel der Synchronisierung (braingap.savedAt, braingap.syncedAt)</li><li>Einstellungen: Sprache (braingap_lang), Haptik (braingap_haptics), Ton an oder aus (braingap.muted)</li><li>Gesehene Szenarien (braingap_seen im Mastery-Modus, braingap_seen_ranked im Ranked-Modus) und Abwechslung (braingap.variety), damit sich Situationen nicht wiederholen</li><li>Start-Hinweis (braingap.splash, sessionStorage): wird beim Schließen des Tabs gelöscht</li></ul>
+<p>Diese Speicherung ist für die Funktion der App erforderlich (§ 25 Abs. 2 Nr. 2 TDDDG, Art. 6 Abs. 1 lit. b und f DSGVO). Du kannst die Daten jederzeit löschen: Spielstand und Profil über „Abmelden und Profil löschen“, alle Daten über die Einstellungen deines Browsers.</p>
+<h2>Cloud-Konto (optional, Supabase)</h2>
+<p>Wenn du ein Konto erstellst oder dich einloggst, speichern wir deine Daten bei unserem Dienstleister Supabase, der in unserem Auftrag arbeitet.</p>
+<ul><li>E-Mail-Adresse und Anmeldedaten (Passwort-Hash, Konto-ID)</li><li>Profildaten: Benutzername, Icon, Rang, LP, Level, Spracheinstellung und Ranked-Statistik (Spiele, Siege, Niederlagen, Platzierungsspiele)</li><li>Spielstand (Cloud-Sicherung deines lokalen Spielstands, einschließlich Status-Notiz, Freundesliste und Spielverlauf)</li><li>VIP-Status (kann nur der Betreiber setzen, die App selbst kann ihn nicht ändern)</li></ul>
+<p>Die globale Rangliste zeigt allen Besuchern der App, auch ohne Konto, deinen Benutzernamen, dein Icon, deinen Rang, deine LP, dein Level, deinen VIP-Status und deine Ranked-Statistik. Den Spielstand, die Status-Notiz und die Spracheinstellung sehen nicht eingeloggte Besucher nicht. Eingeloggte Spieler können diese Profildaten anderer Konten derzeit technisch abrufen, E-Mail-Adresse und Passwort aber nie. Jedes Konto kann nur seine eigenen Daten ändern.</p>
+<p>Rechtsgrundlage ist die Durchführung des Nutzungsvertrags (Art. 6 Abs. 1 lit. b DSGVO). Gespeichert wird bis zur Löschung deines Kontos. Zur Löschung schreibe an die oben genannte E-Mail-Adresse.</p>
+<dl><dt>Serverstandort</dt><dd>Frankfurt am Main, Deutschland (Region eu-central-1)</dd><dt>Datenübermittlung in Drittländer</dt><dd>Supabase Inc. hat seinen Sitz in den USA. Ein Zugriff aus den USA (zum Beispiel für Wartung oder Support) ist nicht ausgeschlossen. Grundlage sind die Standardvertragsklauseln der EU-Kommission im Auftragsverarbeitungsvertrag von Supabase (Art. 46 Abs. 2 lit. c DSGVO).</dd></dl>
+<h2>Programmcode vom eigenen Server</h2>
+<p>Der gesamte Programmcode der App (einschließlich React, der Tailwind-CSS-Stile und des Supabase-Clients) wird vollständig von unserem eigenen Server ausgeliefert (Hosting bei Vercel, siehe unten). Beim Öffnen der App werden keine Skripte, Stile oder Schriften von weiteren Drittanbietern oder Content-Delivery-Netzwerken geladen.</p>
+<p>Nach dem ersten Start läuft die App dank Service Worker auch offline aus dem Zwischenspeicher deines Browsers.</p>
+<h2>Bilder von Riot Games und der Community</h2>
+<p>Champion- und Spielbilder werden beim Anzeigen direkt von den folgenden Servern geladen. Dabei erhalten diese Anbieter technisch bedingt deine IP-Adresse.</p>
+<ul><li>ddragon.leagueoflegends.com (Riot Games Data Dragon)</li><li>raw.communitydragon.org (CommunityDragon)</li></ul>
+<p>Rechtsgrundlage ist unser berechtigtes Interesse an einer vollständigen Darstellung der App (Art. 6 Abs. 1 lit. f DSGVO).</p>
+<h2>Hosting</h2>
+<p>Die App wird bei Vercel gehostet. Beim Aufruf verarbeitet Vercel technisch notwendige Server-Logdaten (zum Beispiel IP-Adresse, Zeitpunkt, abgerufene Datei und Browser-Kennung), um die App auszuliefern und vor Angriffen zu schützen. Rechtsgrundlage ist unser berechtigtes Interesse an einer sicheren und zuverlässigen Bereitstellung (Art. 6 Abs. 1 lit. f DSGVO).</p>
+<dl><dt>Hosting-Anbieter</dt><dd>Vercel Inc., 440 N Barranca Avenue #4133, Covina, CA 91723, USA</dd><dt>Datenübermittlung in die USA</dt><dd>Vercel ist unter dem EU-US Data Privacy Framework zertifiziert. Die Übermittlung stützt sich auf den Angemessenheitsbeschluss der EU-Kommission (Art. 45 DSGVO).</dd></dl>
+<h2>Kontaktformular</h2>
+<p>Wenn du uns über das Kontaktformular schreibst, speichern wir deine Nachricht, deine E-Mail-Adresse, den optional angegebenen Namen, die Spracheinstellung, den Zeitpunkt und, falls du eingeloggt bist, deine Konto-ID in unserer Supabase-Datenbank (Serverstandort Frankfurt am Main, siehe oben). Wir nutzen die Daten nur, um deine Anfrage zu beantworten.</p>
+<p>Rechtsgrundlage ist unser berechtigtes Interesse an der Beantwortung deiner Anfrage (Art. 6 Abs. 1 lit. f DSGVO) bzw. die Durchführung des Nutzungsvertrags (Art. 6 Abs. 1 lit. b DSGVO). Wir löschen die Nachricht, sobald die Anfrage erledigt ist, spätestens nach 6 Monaten.</p>
+<h2>Weitergabe von Daten</h2>
+<p>Wir verkaufen keine personenbezogenen Daten und geben sie nicht an unbefugte Dritte weiter. Empfänger sind nur die oben genannten Dienstleister, soweit sie für den Betrieb nötig sind.</p>
+<h2>Deine Rechte</h2>
+<p>Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch (Art. 15 bis 21 DSGVO). Erteilte Einwilligungen kannst du jederzeit widerrufen. Schreibe dazu an die oben genannte E-Mail-Adresse.</p>
+<p>Du kannst dich außerdem bei einer Datenschutz-Aufsichtsbehörde beschweren.</p>
+<dl><dt>Zuständige Aufsichtsbehörde</dt><dd>Unabhängiges Landeszentrum für Datenschutz Schleswig-Holstein (ULD), Holstenstraße 98, 24103 Kiel, <a href="mailto:mail@datenschutzzentrum.de">mail@datenschutzzentrum.de</a></dd><dt>Stand dieser Erklärung</dt><dd>10. Dezember 2026</dd></dl>
+<hr>
+<section lang="en">
+<h1>Privacy policy</h1>
+<p class="sub">Information pursuant to the GDPR</p>
+<h2>Controller</h2>
+<p>The operator named in the legal notice is responsible for the data processing.</p>
+<dl><dt>Contact for privacy questions</dt><dd><a href="mailto:hammaog@gmail.com">hammaog@gmail.com</a></dd></dl>
+<h2>Overview</h2>
+<p>BrainGap.gg only processes the data that is needed for the game, your progress and the optional cloud account. There are no ad networks and no analytics or tracking services.</p>
+<h2>Local storage on your device</h2>
+<p>The app stores data in your browser storage (localStorage and sessionStorage). It only leaves your device if you use a cloud account.</p>
+<ul><li>Game progress (braingap.v2): rank, LP, hearts, profile, mastery points, history and progress</li><li>Synchronization timestamps (braingap.savedAt, braingap.syncedAt)</li><li>Settings: language (braingap_lang), haptics (braingap_haptics), sound on or off (braingap.muted)</li><li>Scenarios already seen (braingap_seen in mastery mode, braingap_seen_ranked in ranked mode) and variety (braingap.variety) so that situations do not repeat</li><li>Start screen flag (braingap.splash, sessionStorage): deleted when the tab is closed</li></ul>
+<p>This storage is required for the app to work (Section 25 (2) no. 2 TDDDG, Art. 6 (1) lit. b and f GDPR). You can delete the data at any time: progress and profile via &quot;Log out and delete profile&quot;, all data via your browser settings.</p>
+<h2>Cloud account (optional, Supabase)</h2>
+<p>If you create an account or log in, we store your data with our service provider Supabase, which works on our behalf.</p>
+<ul><li>Email address and login data (password hash, account ID)</li><li>Profile data: username, icon, rank, LP, level, language setting and ranked stats (games, wins, losses, placement games)</li><li>Progress (cloud backup of your local progress, including status note, friends list and match history)</li><li>VIP status (only the operator can set it, the app itself cannot change it)</li></ul>
+<p>The global leaderboard shows all visitors of the app, even without an account, your username, your icon, your rank, your LP, your level, your VIP status and your ranked stats. Visitors who are not logged in cannot see your progress, status note or language setting. Logged-in players can currently retrieve these profile data of other accounts for technical reasons, but never the email address or password. Each account can only change its own data.</p>
+<p>The legal basis is the performance of the user contract (Art. 6 (1) lit. b GDPR). Data is stored until your account is deleted. To have it deleted, write to the email address above.</p>
+<dl><dt>Server location</dt><dd>Frankfurt am Main, Germany (region eu-central-1)</dd><dt>Data transfers to third countries</dt><dd>Supabase Inc. is based in the USA. Access from the USA (for example for maintenance or support) cannot be ruled out. The basis is the European Commission's standard contractual clauses in Supabase's data processing agreement (Art. 46 (2) lit. c GDPR).</dd></dl>
+<h2>Program code from our own server</h2>
+<p>The entire program code of the app (including React, the Tailwind CSS styles and the Supabase client) is delivered completely from our own server (hosted by Vercel, see below). When you open the app, no scripts, styles or fonts are loaded from other third-party providers or content delivery networks.</p>
+<p>After the first start the app also runs offline from your browser cache thanks to a service worker.</p>
+<h2>Images from Riot Games and the community</h2>
+<p>Champion and game images are loaded directly from the following servers when they are displayed. For technical reasons these providers receive your IP address.</p>
+<ul><li>ddragon.leagueoflegends.com (Riot Games Data Dragon)</li><li>raw.communitydragon.org (CommunityDragon)</li></ul>
+<p>The legal basis is our legitimate interest in a complete presentation of the app (Art. 6 (1) lit. f GDPR).</p>
+<h2>Hosting</h2>
+<p>The app is hosted by Vercel. When you open it, Vercel processes technically necessary server log data (for example IP address, time, requested file and browser identifier) to deliver the app and protect it against attacks. The legal basis is our legitimate interest in a secure and reliable provision (Art. 6 (1) lit. f GDPR).</p>
+<dl><dt>Hosting provider</dt><dd>Vercel Inc., 440 N Barranca Avenue #4133, Covina, CA 91723, USA</dd><dt>Data transfers to the USA</dt><dd>Vercel is certified under the EU-U.S. Data Privacy Framework. The transfer is based on the European Commission's adequacy decision (Art. 45 GDPR).</dd></dl>
+<h2>Contact form</h2>
+<p>If you write to us via the contact form, we store your message, your email address, the name you optionally provide, your language setting, the time and, if you are logged in, your account ID in our Supabase database (server location Frankfurt am Main, see above). We use the data only to answer your request.</p>
+<p>The legal basis is our legitimate interest in answering your request (Art. 6 (1) lit. f GDPR) or the performance of the user contract (Art. 6 (1) lit. b GDPR). We delete the message as soon as the request has been dealt with, at the latest after 6 months.</p>
+<h2>Sharing of data</h2>
+<p>We do not sell personal data and do not pass it on to unauthorized third parties. Recipients are only the service providers named above, as far as they are needed to run the service.</p>
+<h2>Your rights</h2>
+<p>You have the right to access, rectification, erasure, restriction of processing, data portability and objection (Art. 15 to 21 GDPR). You can withdraw any consent at any time. Write to the email address above for this.</p>
+<p>You can also lodge a complaint with a data protection supervisory authority.</p>
+<dl><dt>Competent supervisory authority</dt><dd>Independent Centre for Privacy Protection Schleswig-Holstein (ULD), Holstenstraße 98, 24103 Kiel, Germany, <a href="mailto:mail@datenschutzzentrum.de">mail@datenschutzzentrum.de</a></dd><dt>Date of this policy</dt><dd>December 10, 2026</dd></dl>
+</section>
+</main>
 </body>
 </html>

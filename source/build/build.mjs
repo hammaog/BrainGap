@@ -83,6 +83,41 @@ const buildAssets = [`assets/${names3.css}`, `assets/${names3.data}`, `assets/${
 fs.writeFileSync(path.join(OUT, 'sw.js'), fs.readFileSync(path.join(ROOT, 'sw.template.js'), 'utf8').replace('__VERSION__', VERSION).replace('__BUILD_ASSETS__', JSON.stringify(buildAssets, null, 2)));
 for (const f of ['manifest.json', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png']) { must(fs.existsSync(path.join(STATIC_DIR, f)), f + ' fehlt'); fs.copyFileSync(path.join(STATIC_DIR, f), path.join(OUT, f)); }
 
+// ---------- 6b) Impressum und Datenschutz als eigene Seiten (ohne JavaScript erreichbar, aus LEGAL_DOCS im Quelltext) ----------
+{
+  const code = html.split('<script type="text/babel">')[1];
+  const [legalJson] = between(code, 'const LEGAL_DOCS = ', ';\nconst RIOT_DISCLAIMER');
+  const LEGAL = JSON.parse(legalJson);
+  const riot = [...code.matchAll(/(RIOT_DISCLAIMER|RIOT_TRADEMARK) = "((?:[^"\\]|\\.)*)"/g)].map(m => JSON.parse('"' + m[2] + '"'));
+  must(riot.length === 2, 'Riot-Texte für die Rechtsseiten nicht gefunden');
+  const EN = JSON.parse(between(dataJs, 'window.__EN_UI = ', ';\nwindow.__MASTERY_BANK')[0]);
+  const e = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const CONTACT = { de: 'Kontaktformular in der App (Profil → Rechtliches & Datenschutz → Kontakt)', en: EN['Kontaktformular in der App (Profil → Rechtliches & Datenschutz → Kontakt)'] };
+  must(CONTACT.en, 'Englische Fassung des Kontakt-Hinweises fehlt im Wörterbuch');
+  const tr = (t, lang) => { if (lang === 'de') return t; const v = EN[t]; must(v || /^[^a-zäöüß]*$|@|Qadir|Vercel Inc|Tilsiter/.test(t) || t === 'Hosting', 'Keine englische Fassung für: ' + t.slice(0, 80)); return v || t; };
+  const linkify = t => e(t).replace(/([\w.+-]+@[\w-]+\.[\w.]+)/g, '<a href="mailto:$1">$1</a>');
+  const render = (doc, lang) => doc.sections.map(sec => [
+    `<h2>${e(tr(sec.h, lang))}</h2>`,
+    ...(sec.riot ? riot.map(t => `<p lang="en">${e(t)}</p>`) : []),
+    ...(sec.p || []).map(t => `<p>${e(tr(t, lang))}</p>`),
+    ...(sec.items ? [`<ul>${sec.items.map(t => `<li>${e(tr(t, lang))}</li>`).join('')}</ul>`] : []),
+    ...(sec.p2 || []).map(t => `<p>${e(tr(t, lang))}</p>`),
+    ...(sec.rows ? [`<dl>${sec.rows.map(([k, v]) => `<dt>${e(tr(k, lang))}</dt><dd>${v === '@contact' ? e(CONTACT[lang]) : linkify(tr(v, lang))}</dd>`).join('')}</dl>`] : []),
+  ].join('\n')).join('\n');
+  must(!/\[PLATZHALTER/.test(legalJson), 'Rechtstexte enthalten noch Platzhalter');
+  const page = (kind, file) => {
+    const doc = LEGAL[kind];
+    return `<!DOCTYPE html>\n<html lang="de">\n<head>\n<meta charset="UTF-8">\n<meta name="viewport" content="width=device-width, initial-scale=1.0">\n<title>${e(doc.title)} · BrainGap.gg</title>\n<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;line-height:1.6;max-width:720px;margin:0 auto;padding:24px 16px 48px;background:#010A13;color:#CBD5E1}
+h1{color:#C89B3C;font-size:26px;margin:8px 0 4px}h2{color:#F0E6D2;font-size:18px;margin:28px 0 6px}p,li,dd{font-size:15px;color:#CBD5E1}
+dt{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#94A3B8;margin-top:10px}dd{margin:2px 0 0}a{color:#0AC8B9}
+nav{display:flex;gap:0 14px;flex-wrap:wrap;font-size:15px}nav a{display:inline-block;min-height:44px;line-height:44px}.sub{color:#94A3B8;font-size:14px;margin:0}hr{border:0;border-top:1px solid #1E2D3D;margin:40px 0 8px}
+</style>\n</head>\n<body>\n<nav><a href="./">← BrainGap.gg</a><a href="impressum.html">Impressum</a><a href="privacy.html">Datenschutz</a></nav>\n<main>\n<h1>${e(doc.title)}</h1>\n<p class="sub">${e(doc.sub)}</p>\n${render(doc, 'de')}\n<hr>\n<section lang="en">\n<h1>${e(tr(doc.title, 'en'))}</h1>\n<p class="sub">${e(tr(doc.sub, 'en'))}</p>\n${render(doc, 'en')}\n</section>\n</main>\n</body>\n</html>\n`;
+  };
+  fs.writeFileSync(path.join(OUT, 'impressum.html'), page('imprint'));
+  fs.writeFileSync(path.join(OUT, 'privacy.html'), page('privacy'));
+}
+
 // ---------- 7) Vorschau in einer Datei (für die Artifact-Vorschau) ----------
 const esc = s => s.replace(/<\/script/gi, '<\\/script');
 fs.writeFileSync(path.join(OUT_PREVIEW, 'braingap-preview.html'), `<!DOCTYPE html>\n<html lang="de">\n<head>\n${headTags.filter(t => !/rel="(manifest|icon|apple-touch-icon)"/.test(t)).join('\n')}\n<style>${appCss}</style>\n</head>\n<body>\n<div id="root"></div>\n${footer}\n<script>${esc(dataOut)}</script>\n<script>${esc(appJs)}</script>\n</body>\n</html>\n`);
