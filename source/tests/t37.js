@@ -31,7 +31,7 @@ const abs=u=>new URL(u,BASE+'/').href;
 // ===== Konsistenz mit der gebauten index.html =====
 const refs=[...HTML.matchAll(/(?:src|href)="(assets\/[^"]+)"/g)].map(m=>m[1]);
 check('VERSION = aktuelle Build-Version und Cache-Namen tragen die VERSION',VERSION===BGV&&rd('CORE_CACHE')==='braingap-core-'+BGV&&rd('ASSET_CACHE')==='braingap-assets-'+BGV);
-check('BUILD_ASSETS stimmt exakt mit den Dateien überein, die die index.html lädt (CSS, Daten, App-Skript)',JSON.stringify([...BUILD].sort())===JSON.stringify([...refs].sort())&&BUILD.length===3,BUILD.join(' | '));
+check('BUILD_ASSETS stimmt exakt mit den Dateien überein, die die index.html lädt (CSS, Daten, App-Skript, Schrift)',JSON.stringify([...BUILD].sort())===JSON.stringify([...refs].sort())&&BUILD.length===4,BUILD.join(' | '));
 check('Alle Build-Dateien existieren und der Hash im Dateinamen passt zum Inhalt (Cache-Busting stimmt)',BUILD.every(f=>{const b=fs.readFileSync(dir+'/'+f);const m=f.match(/\.([0-9a-f]{10})\.\w+$/);return m&&crypto.createHash('sha256').update(b).digest('hex').slice(0,10)===m[1]}));
 const man=JSON.parse(fs.readFileSync(dir+'/manifest.json','utf8'));
 check('Seite, Manifest und alle Manifest-Icons liegen im Build und sind in PAGE_ASSETS/ICON_ASSETS enthalten',[...man.icons.map(i=>i.src.replace(/^\//,''))].every(u=>ICONS.includes(u)&&fs.existsSync(dir+'/'+u))&&PAGE.includes('index.html')&&PAGE.includes('manifest.json')&&PAGE.includes('./')&&fs.existsSync(dir+'/index.html'));
@@ -40,7 +40,7 @@ check('Keine externen Skripte mehr: kein CDN im Service Worker und keine https-S
 const seedNet=(env,missing=[])=>{for(const u of [...PAGE,...ICONS,...BUILD]){if(missing.includes(u))continue;env.net[abs(u)]=ok('body:'+u)}};
 let env=boot();seedNet(env);await install(env);
 const coreK=(await (await env.caches.open('braingap-core-'+BGV)).keys()).length,assetK=(await (await env.caches.open('braingap-assets-'+BGV)).keys()).length;
-check('Install: Seite, Manifest und 3 Icons ('+coreK+') im Core-Cache, alle 3 Build-Dateien im Asset-Cache ('+assetK+'), skipWaiting',coreK===PAGE.length+ICONS.length&&assetK===3&&env.calls.includes('skipWaiting'));
+check('Install: Seite, Manifest und 3 Icons ('+coreK+') im Core-Cache, alle 4 Build-Dateien im Asset-Cache ('+assetK+'), skipWaiting',coreK===PAGE.length+ICONS.length&&assetK===4&&env.calls.includes('skipWaiting'));
 env=boot();seedNet(env,['assets/'+BUILD[0].split('/')[1]]);env.net[abs(BUILD[0])]=()=>new Response('weg',{status:404});
 let threw=false;try{await install(env)}catch(e){threw=true}
 check('Strikt: fehlt eine Build-Datei (404), schlägt die Installation fehl, skipWaiting wird NICHT aufgerufen (kein halber Cache, der alte Stand bleibt aktiv)',threw&&!env.calls.includes('skipWaiting'));

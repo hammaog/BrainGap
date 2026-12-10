@@ -1,0 +1,126 @@
+// t69: Optik v25 (Flächen-Kontrast, selbst gehostete Schrift, Rangaufstieg, Profil-Kennzahlen, Micro-Interactions)
+const fs=require('fs');
+const file=process.argv[2];
+const {JSDOM}=require('jsdom');
+const dom=new JSDOM('<!doctype html><div id="root"></div>',{url:'http://localhost/',pretendToBeVisual:true});
+global.window=dom.window;global.document=dom.window.document;global.localStorage=dom.window.localStorage;
+global.IS_REACT_ACT_ENVIRONMENT=true;
+const FakeTimers=require('@sinonjs/fake-timers');
+const clock=FakeTimers.install({toFake:['setTimeout','clearTimeout','setInterval','clearInterval','performance','Date']});
+const React=require('react');const {createRoot}=require('react-dom/client');const {act}=require('react-dom/test-utils');
+const html=fs.readFileSync(file,'utf8');const BGDIR=process.env.BG_TEST_DIR||require('path').join(__dirname,'..','build','dist-test');new Function('window',fs.readFileSync(BGDIR+'/data.js','utf8'))(window);
+if(process.env.BG_COLLECT_CLASSES){const __S=new Set(),__O=React.createElement;React.createElement=function(t,p){if(p&&typeof p.className==='string')__S.add(p.className);return __O.apply(this,arguments)};process.on('exit',()=>{try{const __D=require('path').join(require('os').tmpdir(),'bgcls');require('fs').mkdirSync(__D,{recursive:true});require('fs').writeFileSync(require('path').join(__D,process.pid+'.json'),JSON.stringify([...__S]))}catch(e){}})}
+let __bgapi;window.__BG_TEST_HOOK__=o=>{__bgapi=o};new Function('require','window','document','localStorage',fs.readFileSync(BGDIR+'/app.js','utf8'))(require,window,document,localStorage);delete window.__BG_TEST_HOOK__;const api=__bgapi;
+const mount=(id,extra={})=>{const c=document.createElement('div');document.body.appendChild(c);const root=createRoot(c);
+ const sc=api.getScenario(id);
+ act(()=>{root.render(React.createElement(api.Scenario,{scenario:sc,practice:false,tag:'Test',momentum:null,timeCap:null,format:'match',stage:0,stages:5,record:{c:0,w:0},onNext(){},onAbort(){},...extra}))});
+ return {c,root,sc};};
+const secs=c=>{const d=[...c.querySelectorAll('div')].find(x=>x.children.length===0&&/^\d+s$/.test(x.textContent.trim()));return d?parseInt(d.textContent):null};
+const autoResult=()=>{if(global.__KEEP_BOARD)return;const t=document.querySelector('[data-endtab="result"][aria-selected="false"]');if(t)act(()=>{t.dispatchEvent(new window.MouseEvent('click',{bubbles:true}))})};
+const tick=ms=>{act(()=>{clock.tick(ms)});autoResult()};
+const tickSec=n=>{for(let i=0;i<n;i++)tick(1000)};
+const click=el=>{act(()=>{el.dispatchEvent(new window.MouseEvent('click',{bubbles:true}))});autoResult()};
+const byLabel=(c,l)=>c.querySelector(`[aria-label="${l}"]`);
+const byText=(c,t)=>[...c.querySelectorAll('button')].find(b=>b.textContent.trim()===t);
+const res=[];const check=(n,ok,info='')=>{res.push(ok);console.log((ok?'OK   ':'FEHLER')+' '+n+(info?'  ('+info+')':''))};
+
+
+const LS=window.localStorage;
+const setVal=(el,v)=>{const set=Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value').set;act(()=>{set.call(el,v);el.dispatchEvent(new window.Event('input',{bubbles:true}))})};
+const mountEl=(el)=>{const c=document.createElement('div');document.body.appendChild(c);const r=createRoot(c);act(()=>{r.render(el)});return {c,r,txt:()=>c.textContent,btn:t=>[...c.querySelectorAll('button')].find(b=>b.textContent.trim().startsWith(t)),unmount:()=>{act(()=>r.unmount());c.remove()}}};
+const submit=(m)=>click(m.btn('Account erstellen')||m.btn('Mit Standardwerten'));
+const saved=()=>JSON.parse(LS.getItem('braingap.v2')||'null');
+const errs=[];const origErr=console.error;console.error=(...a)=>{errs.push(a.map(String).join(' '))};
+const fresh=()=>{LS.clear()};
+const path=require("path"),crypto=require("crypto");const SRC=fs.readFileSync(process.argv[2],"utf8");window.scrollTo=()=>{};window.HTMLElement.prototype.scrollIntoView=()=>{};clock.setSystemTime(new Date("2026-10-12T10:00:00Z"));
+const STYLE=SRC.split('<style>')[1].split('</style>')[0];
+const SB=SRC.split('<script type="text/babel">')[1].split('</script>')[0];
+// ===== 1) Flächen-Kontrast =====
+const L=h=>{h=h.replace('#','');const c=[0,2,4].map(i=>parseInt(h.slice(i,i+2),16)/255).map(v=>v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4));return .2126*c[0]+.7152*c[1]+.0722*c[2]};
+const cr=(a,b)=>{const x=L(a),y=L(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+const tok=n=>{const m=STYLE.match(new RegExp('--'+n+':(#[0-9A-Fa-f]{6})'));return m?m[1]:null};
+const page=tok('page'),panel=tok('panel'),cardTop=tok('card-top'),cardBot=tok('card-bot'),modalTop=tok('modal-top'),modalBot=tok('modal-bot');
+check('Farb-Tokens vorhanden: --page, --panel, --card-top/-bot, --modal-top/-bot',[page,panel,cardTop,cardBot,modalTop,modalBot].every(Boolean),[page,panel,cardTop,cardBot,modalTop,modalBot].join(' '));
+check('Seite zu Karte: Kontrast mindestens 1,3:1 (vorher 1,05:1), dunkelste Kartenstelle mindestens 1,2:1',cr(page,panel)>=1.3&&cr(page,cardBot)>=1.2,cr(page,panel).toFixed(2)+' / '+cr(page,cardBot).toFixed(2));
+check('Seiten-Hintergrund (Body und App) nutzt --page bzw. das dunkle Navy, nicht mehr fast dieselbe Farbe wie die Karten',/html,body \{[^}]*background:#040A14/.test(STYLE)&&/\.hx-app \{ background-color:var\(--page\)/.test(STYLE)&&(SB.match(/className="[^"]*\bhx-app\b/g)||[]).length===2);
+const texts=[['slate-400','#94A3B8'],['slate-300','#CBD5E1'],['gray-400','#9CA3AF'],['Gold','#C89B3C'],['Cyan','#0AC8B9'],['Rot','#FF6B7D']];
+const surf=[cardTop,cardBot,panel,modalTop,modalBot];
+const worst=texts.map(([n,c])=>[n,Math.min(...surf.map(s=>cr(c,s)))]);
+check('Alle Textfarben auf allen neuen Flächen (Karte hell/dunkel, Panel, Modal) mindestens 4,5:1',worst.every(([,v])=>v>=4.5),worst.map(([n,v])=>n+' '+v.toFixed(1)).join(', '));
+check('Karten- und Modal-Flächen ersetzen die alten fast schwarzen Hintergründe (kein bg-[#010A13]/80 mehr, hx-card und hx-modal im Einsatz)',!/bg-\[#010A13\]\/80/.test(SB)&&(SB.match(/hx-card/g)||[]).length>=30&&(SB.match(/hx-modal/g)||[]).length>=20);
+// ===== 2) Schrift =====
+const fontFile=path.join(__dirname,'..','fonts','cinzel-latin-wght-normal.woff2');
+check('Cinzel liegt im Repo (source/fonts) mit OFL-Lizenz, @font-face zeigt auf die lokale Datei, font-display: swap',fs.existsSync(fontFile)&&fs.readFileSync(fontFile).slice(0,4).toString()==='wOF2'&&/SIL Open Font License/.test(fs.readFileSync(path.join(__dirname,'..','fonts','OFL.txt'),'utf8'))&&/@font-face \{ font-family:"Cinzel";[^}]*font-display:swap; src:url\(fonts\/cinzel-latin-wght-normal\.woff2\)/.test(STYLE));
+check('Keine externen Schrift-Quellen im Quelltext (kein Google Fonts, kein fonts.gstatic, kein @import)',!/fonts\.googleapis|fonts\.gstatic|use\.typekit|@import/.test(SRC));
+const DIST=process.env.BG_DIST_DIR||path.join(__dirname,'..','build','dist');
+if(fs.existsSync(path.join(DIST,'index.html'))){
+  const idx=fs.readFileSync(path.join(DIST,'index.html'),'utf8'),sw=fs.readFileSync(path.join(DIST,'sw.js'),'utf8');
+  const fm=idx.match(/<link rel="preload" href="(assets\/cinzel-latin-wght-normal\.([0-9a-f]{10})\.woff2)" as="font" type="font\/woff2" crossorigin>/);
+  const cssName=(idx.match(/href="(assets\/app\.[0-9a-f]{10}\.css)"/)||[])[1];
+  const css=cssName?fs.readFileSync(path.join(DIST,cssName),'utf8'):'';
+  check('Build: Schrift als gehashte Datei in assets/, in index.html vorgeladen (preload, crossorigin) und Hash passt zum Inhalt',!!fm&&crypto.createHash('sha256').update(fs.readFileSync(path.join(DIST,fm[1]))).digest('hex').slice(0,10)===fm[2]&&crypto.createHash('sha256').update(fs.readFileSync(fontFile)).digest('hex').slice(0,10)===fm[2]);
+  check('Build: das CSS verweist relativ auf dieselbe Datei (url(cinzel-latin-wght-normal.<hash>.woff2)), Tailwind font-serif nutzt Cinzel',!!fm&&css.includes('url('+fm[1].slice(7)+')')&&/\.font-serif\{font-family:Cinzel,/.test(css));
+  check('Service Worker: die Schrift steht in BUILD_ASSETS und wird beim Installieren vorab gespeichert (offline verfügbar)',!!fm&&sw.includes('"'+fm[1]+'"'));
+  const prev=path.join(__dirname,'..','build','dist-preview','braingap-preview.html');
+  check('Vorschau-Datei: Schrift als data:-URL eingebettet (eine einzige Datei ohne Nachladen)',fs.existsSync(prev)&&/url\(data:font\/woff2;base64,/.test(fs.readFileSync(prev,'utf8')));
+} else check('Build vorhanden (source/build/dist)',false);
+// ===== 3) Rangaufstieg =====
+check('Neue Hook-Namen RankUpCeremony und RunComplete',typeof api.RankUpCeremony==='function'&&typeof api.RunComplete==='function');
+const vib=[];window.navigator.vibrate=p=>{vib.push(p);return true};
+let closed=0;let m=mountEl(React.createElement(api.RankUpCeremony,{from:{step:13,lp:92},to:{step:14,lp:12},onClose:()=>{closed++}}));
+let d=m.c.querySelector('[data-rankup]');
+check('Division: Dialog "Aufstieg: Gold 2", Kennung division, Rang "Gold 2", Zeile "Gold 3 ➔ Gold 2 · 12 LP"',!!d&&d.getAttribute('role')==='dialog'&&d.getAttribute('aria-modal')==='true'&&d.getAttribute('aria-label')==='Aufstieg: Gold 2'&&d.getAttribute('data-rankup')==='division'&&m.c.querySelector('[data-rankup-rank]').textContent==='Gold 2'&&m.txt().includes('Gold 3 ➔ Gold 2 · 12 LP')&&m.txt().includes('Aufstieg'));
+check('Zwei Wappen auf der Bühne (altes Gold zerfällt, neues steigt auf), Lichtstrahlen, Blitz, 2 Schockwellen, 16 Funken in Ligafarbe',m.c.querySelectorAll('[data-rankup-stage] [data-emblem]').length===2&&!!m.c.querySelector('.ru-rays')&&!!m.c.querySelector('.ru-flash')&&m.c.querySelectorAll('.ru-ring').length===2&&m.c.querySelectorAll('.ru-spark').length===16&&/text-yellow-400/.test(d.className));
+check('Vibration beim Aufstieg (Muster promotion), richtig/falsch unverändert',JSON.stringify(vib)==='[[30,60,30,60,120]]'&&JSON.stringify(api.HAPTIC_PATTERNS.correct)==='[40]');
+const wb=m.c.querySelector('[data-rankup-close]');
+check('Weiter-Button: mindestens 44 px (py-3), Gold mit Glanz, schließt den Dialog',/\bpy-3\b/.test(wb.className)&&/hx-shine/.test(wb.className)&&(click(wb),closed===1));
+m.unmount();
+m=mountEl(React.createElement(api.RankUpCeremony,{from:{step:11,lp:95},to:{step:12,lp:5},onClose(){}}));
+check('Neue Liga: "Neue Liga: Gold 4!", Kennung league, neue Liga im Text',m.c.querySelector('[data-rankup]').getAttribute('aria-label')==='Neue Liga: Gold 4!'&&m.c.querySelector('[data-rankup]').getAttribute('data-rankup')==='league'&&m.txt().includes('Silver 1 ➔ Gold 4'));
+m.unmount();
+check('Bewegung reduzieren: alle Aufstiegs-Animationen sind abgeschaltet, Blitz/Funken/Wellen ausgeblendet',/prefers-reduced-motion:reduce\)\{[^@]*\.ru-overlay,\.ru-rays,\.ru-old,\.ru-new,\.ru-text \{ animation:none; \}[^@]*\.ru-ring,\.ru-flash,\.ru-spark,\.ru-old \{ display:none; \}/.test(STYLE.replace(/\n\s*/g,'')));
+const RES=(o={})=>({win:true,kind:'Ranked',lp:20,mmrDelta:8,correct:4,n:5,from:{step:13,lp:92},to:{step:14,lp:12},heartLost:false,streak:1,prevStreak:0,bonus:0,grade:'A',...o});
+const RC=(r,practice=false)=>mountEl(React.createElement(api.RunComplete,{result:r,log:[],practice,format:'quiz',onDone(){},onRetry(){},onReplay(){},sbCtx:{name:'Tester',champion:'Ahri',role:'Midlane',seed:1}}));
+global.__KEEP_BOARD=true;
+m=RC(RES());
+check('Endbildschirm: nach einem Aufstieg erscheint die Zeremonie über dem Scoreboard',!!m.c.querySelector('[data-rankup="division"]'));
+click(m.c.querySelector('[data-rankup-close]'));
+check('Nach "Weiter" ist die Zeremonie weg und der Ergebnis-Tab mit Rang und LP offen',!m.c.querySelector('[data-rankup]')&&m.c.querySelector('[data-endtab="result"]').getAttribute('aria-selected')==='true'&&!!m.c.querySelector('[data-endcard]'));
+m.unmount();
+m=RC(RES({from:{step:14,lp:30},to:{step:14,lp:50}}));
+check('Ohne Aufstieg keine Zeremonie',!m.c.querySelector('[data-rankup]'));m.unmount();
+m=RC(RES(),true);
+check('Übung: keine Zeremonie (zählt nicht)',!m.c.querySelector('[data-rankup]'));m.unmount();
+m=RC(RES({placement:{played:3,wins:2,final:true},unranked:false,from:{step:0,lp:0},to:{step:8,lp:0}}));
+check('Platzierung: die eigene Einstufungs-Zeremonie hat Vorrang, keine zweite Aufstiegs-Zeremonie',!m.c.querySelector('[data-rankup]')&&!!m.c.querySelector('[data-placement-ceremony]'));m.unmount();
+global.__KEEP_BOARD=false;
+// ===== 4) Profil und Dashboard =====
+LS.clear();LS.setItem('braingap.v2',JSON.stringify({rank:{step:14,lp:72},history:[],hearts:3,profile:{name:'Tester',role:'Midlane',champion:'Ahri',status:'online',note:'',startStep:14,hiddenMmr:1450,winStreak:0,icon:29},mastery:{Ahri:{mp:1650,runs:9},Jax:{mp:420,runs:3}},xp:2350,ranked:{played:14,wins:9,losses:5},placement:{played:3,wins:2,done:true}}));
+m=mountEl(React.createElement(api.App));
+const dash=m.c.querySelector('[data-dash-card]');
+check('Dashboard: Rangkarte mit Gold-Ecken, Ligaschein in Ligafarbe (Gold) und sich füllendem LP-Balken',!!dash&&/hx-corners/.test(dash.className)&&/text-yellow-400/.test(dash.querySelector('.hx-glow').className)&&!!dash.querySelector('.hx-fill'));
+check('Dashboard: Ranked-Karte mit Glanz und Druck-Feedback, Karten erscheinen gestaffelt',/hx-shine/.test(m.btn('Ranked Match').className)&&/hx-press/.test(m.btn('Ranked Match').className)&&/hx-stagger/.test(dash.parentElement.className));
+click([...m.c.querySelectorAll('nav button')].find(b=>b.textContent.includes('Profil')));
+const hd=m.c.querySelector('[data-profile-header]'),st=m.c.querySelector('[data-profile-stats]');
+const cells=st?[...st.children].map(x=>x.textContent):[];
+check('Profil: Kennzahlen Level, Winrate (9 von 14 = 64%) und beste Mastery-Stufe (Ahri, Stufe 4)',cells.join('|')==='6Level|64%Winrate|Stufe 4Beste Mastery',cells.join('|'));
+check('Profil-Kopf: Gold-Ecken, Ligaschein, rotierender Ring ums Wappen; Status & Notiz bleiben im Kopf unter den Kennzahlen',/hx-corners/.test(hd.className)&&!!hd.querySelector('.hx-glow.left')&&!!hd.querySelector('.hx-banner-ring')&&hd.contains(m.c.querySelector('[data-statusnote]'))&&!!(st.compareDocumentPosition(m.c.querySelector('[data-statusnote]'))&4));
+m.unmount();
+LS.clear();LS.setItem('braingap.v2',JSON.stringify({rank:{step:0,lp:0},history:[],hearts:3,profile:{name:'Neu',role:'Toplane',champion:'Jax',status:'online',note:'',startStep:0,hiddenMmr:50,winStreak:0,icon:29},mastery:{},xp:0,placement:{played:0,wins:0,done:false}}));
+m=mountEl(React.createElement(api.App));click([...m.c.querySelectorAll('nav button')].find(b=>b.textContent.includes('Profil')));
+check('Neues Profil ohne Spiele: Winrate und Mastery zeigen "–" statt 0% oder NaN',[...m.c.querySelector('[data-profile-stats]').children].map(x=>x.textContent).join('|')==='1Level|–Winrate|–Beste Mastery');
+m.unmount();
+// ===== 5) Kopf, Navigation, Antworten =====
+check('Kopf- und Navigationsleiste: Hextech-Leiste mit Gold-Lichtkante, aktiver Tab mit leuchtendem Cyan-Strich',(SB.match(/hx-bar hx-header/g)||[]).length===2&&/<nav className="hx-bar hx-nav/.test(SB)&&/\.hx-nav button\[aria-current="true"\]::before/.test(STYLE));
+check('Gewählte Antwort: richtig leuchtet Cyan (hx-ok), falsch rüttelt Rot (hx-bad)',/chosen \? \(ok \? 'bg-\[#0A1428\] hx-ok' : 'bg-\[#0A1428\] hx-bad'\)/.test(SB)&&/\.hx-ok \{/.test(STYLE)&&/\.hx-bad \{[^}]*animation:shake/.test(STYLE));
+check('Bewegung reduzieren deckt alle neuen Animationen ab (Tab-Strich, Glanz, Balken, Staffel, Antworten, Ring)',/\.hx-nav button\[aria-current="true"\]::before,\.hx-shine::after,\.hx-fill,\.hx-stagger > \*,\.hx-ok,\.hx-bad,\.hx-banner-ring,/.test(STYLE.replace(/\n\s*/g,'')));
+// ===== 6) Englisch =====
+const EN=window.__EN_UI;
+const need=['Beste Mastery','Stufe {}','Neue Liga','Aufstieg','Aufstieg: {}','Eine neue Liga, neue Gegner. Deine Makro-Entscheidungen tragen dich weiter.','Eine Division weiter. Bleib dran, die nächste wartet schon.'];
+check('Englisch: alle neuen Texte im Wörterbuch',need.every(k=>typeof EN[k]==='string'&&EN[k].length>0),need.filter(k=>!EN[k]).join(', '));
+api.setLangGlobal('en');
+m=mountEl(React.createElement(api.RankUpCeremony,{from:{step:11,lp:95},to:{step:12,lp:5},onClose(){}}));api.flushDom&&api.flushDom();
+check('Englisch: Zeremonie auf Englisch ("New league", "Continue", Text ohne deutsche Reste)',/New league/.test(m.txt())&&/Continue/.test(m.txt())&&/A new league, new opponents/.test(m.txt())&&!/Weiter|Liga|Gegner/.test(m.txt()),m.txt().slice(0,140));
+m.unmount();api.setLangGlobal('de');
+check('Keine Konsolenfehler',errs.length===0,errs.slice(0,2).join(' | ').slice(0,200));
+console.log(res.every(Boolean)?'\nALLE TESTS BESTANDEN':'\nTESTS FEHLGESCHLAGEN: '+res.filter(x=>!x).length);

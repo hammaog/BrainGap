@@ -19,7 +19,7 @@ htmlAssets.length ? ok(`index.html lädt ${htmlAssets.length} Dateien aus assets
 // 2. Jede Datei existiert und der Name enthält die ersten 10 Zeichen ihres SHA-256
 for (const a of htmlAssets) {
   if (!existsSync(join(root, a))) { fail(`${a} fehlt`); continue; }
-  const want = a.match(/\.([0-9a-f]{10})\.[a-z]+$/)?.[1];
+  const want = a.match(/\.([0-9a-f]{10})\.[a-z0-9]+$/)?.[1];
   const got = createHash('sha256').update(readFileSync(join(root, a))).digest('hex').slice(0, 10);
   want === got ? ok(`${a} Hash stimmt`) : fail(`${a}: Hash im Namen ${want}, Inhalt ${got}`);
 }
