@@ -27,7 +27,7 @@ jobs:
       - name: Auszuliefernde Dateien zusammenstellen
         run: |
           mkdir dist
-          cp -r index.html privacy.html sw.js manifest.json icon-192.png icon-512.png icon-maskable-512.png assets dist/
+          cp -r index.html impressum.html privacy.html sw.js manifest.json icon-192.png icon-512.png icon-maskable-512.png assets dist/
 
       - name: SSH vorbereiten
         env:

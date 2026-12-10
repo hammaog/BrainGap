@@ -8,7 +8,7 @@ const REPO = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = join(REPO, 'source', 'build', 'dist');
 if (!existsSync(join(DIST, 'index.html'))) { console.error('source/build/dist fehlt. Zuerst "npm run build" ausführen.'); process.exit(1); }
 
-const files = ['index.html', 'sw.js', ...readdirSync(join(DIST, 'assets')).map(f => 'assets/' + f)];
+const files = ['index.html', 'sw.js', 'impressum.html', 'privacy.html', ...readdirSync(join(DIST, 'assets')).map(f => 'assets/' + f)];
 const diff = files.filter(f => !existsSync(join(REPO, f)) || !readFileSync(join(REPO, f)).equals(readFileSync(join(DIST, f))));
 if (diff.length) {
   console.log('Der Build weicht von den eingecheckten Dateien ab: ' + diff.join(', '));

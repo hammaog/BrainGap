@@ -13,3 +13,6 @@ P=(psql -h "$DIR" -p "$PORT" -U postgres -q -v ON_ERROR_STOP=1)
 "${P[@]}" -f ../migrations/20261210000000_profiles_rls.sql 2>/dev/null
 "${P[@]}" -f ../migrations/20261210000000_profiles_rls.sql 2>/dev/null   # zweimal: idempotent?
 "${P[@]}" -f profiles_rls_test.sql 2>&1 | grep -E '^(ok|ALLE|FEHLER)|NOTICE:  ok'
+"${P[@]}" -f ../migrations/20261210010000_contact_messages.sql 2>/dev/null
+"${P[@]}" -f ../migrations/20261210010000_contact_messages.sql 2>/dev/null   # zweimal: idempotent?
+"${P[@]}" -f contact_messages_test.sql 2>&1 | grep -E '^(ok|ALLE|FEHLER)|NOTICE:  ok'

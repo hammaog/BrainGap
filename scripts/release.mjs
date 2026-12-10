@@ -14,5 +14,5 @@ mkdirSync(join(REPO, 'assets'), { recursive: true });
 const fresh = readdirSync(join(DIST, 'assets'));
 for (const f of readdirSync(join(REPO, 'assets'))) if (!fresh.includes(f)) { rmSync(join(REPO, 'assets', f)); console.log('  entfernt  assets/' + f); }
 for (const f of fresh) copyFileSync(join(DIST, 'assets', f), join(REPO, 'assets', f));
-for (const f of ['index.html', 'sw.js']) copyFileSync(join(DIST, f), join(REPO, f));
-console.log('Ins Hauptverzeichnis übernommen: index.html, sw.js, ' + fresh.map(f => 'assets/' + f).join(', '));
+for (const f of ['index.html', 'sw.js', 'impressum.html', 'privacy.html']) copyFileSync(join(DIST, f), join(REPO, f));
+console.log('Ins Hauptverzeichnis übernommen: index.html, sw.js, impressum.html, privacy.html, ' + fresh.map(f => 'assets/' + f).join(', '));

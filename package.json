@@ -1,6 +1,6 @@
 {
   "name": "braingap",
-  "version": "0.25.0",
+  "version": "0.26.0",
   "private": true,
   "description": "BrainGap.gg: Duolingo für League-of-Legends-Makro (PWA)",
   "engines": { "node": ">=20" },
