@@ -1,0 +1,9 @@
+# Nur die App ausliefern, nicht Quelltext, Tests und Werkzeuge
+source/
+scripts/
+.github/
+node_modules/
+screenshots/
+package.json
+package-lock.json
+README.md
