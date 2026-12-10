@@ -87,7 +87,9 @@ for(const role of ROLES){LS.clear();const ms=runMatches(role,CHAMP[role],10);con
 check('10 aufeinanderfolgende Mastery-Matches desselben Champions (50 Runden) ziehen keine doppelte Szenario-ID, für alle fünf Rollen',allOk,info.join(' '));
 check('In jedem Match steht pro Phase genau eine Situation dieser Phase (Phase 1 bis 5 in dieser Reihenfolge)',(()=>{LS.clear();const picks=api.drawBankRun('Jax','Toplane');return picks.map(p=>p.phase).join()==='1,2,3,4,5'&&picks.every(p=>p.arch[0][1]===String(p.phase))})());
 // ===== 4) Zurücksetzen =====
-LS.clear();const ROLE='Toplane',CH='Jax';
+// v26: Backline-Situationen ("hinter der Frontline") kommen nur für Fernkampf-Klassen; Jax hat in der Toplane deshalb weniger Situationen
+check('Klassen-Filter: Jax (Toplane) bekommt keine Backline-Situation, Vayne (Marksman) alle',[1,2,3,4,5].every(ph=>api.bankPool('Toplane',ph).filter(a=>!api.fitsChamp(a[3],'Jax')).every(a=>!api.drawBankRun('Jax','Toplane').some(p=>p.arch[0]===a[0])))&&[1,2,3,4,5].every(ph=>api.bankPool('Toplane',ph).every(a=>api.fitsChamp(a[3],'Vayne'))));
+LS.clear();const ROLE='Toplane',CH='Vayne';
 runMatches(ROLE,CH,11);
 const sn=api.SeenBank.get(CH,ROLE);
 check('Nach 11 Matches sind alle 11 Situationen jeder Phase gesehen (seenScenarioIds voll)',[1,2,3,4,5].every(ph=>sn[ph]&&sn[ph].length===11&&new Set(sn[ph]).size===11),JSON.stringify([1,2,3,4,5].map(ph=>(sn[ph]||[]).length)));
