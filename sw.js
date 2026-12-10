@@ -32,8 +32,8 @@ const ICON_ASSETS = ['icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
 // Vom Build erzeugt: gehashte Dateien aus der index.html (Pflicht beim Installieren)
 const BUILD_ASSETS = [
   "assets/app.977cd4d701.css",
-  "assets/data.db42019ca2.js",
-  "assets/app.aaa62be385.js"
+  "assets/data.1566e6eefa.js",
+  "assets/app.7f38ed602b.js"
 ];
 const CORE_ASSETS = [...PAGE_ASSETS, ...ICON_ASSETS];
 const BUILD_HREFS = new Set(BUILD_ASSETS.map(abs));
