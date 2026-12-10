@@ -7,3 +7,5 @@ screenshots/
 package.json
 package-lock.json
 README.md
+supabase/
+docs/
