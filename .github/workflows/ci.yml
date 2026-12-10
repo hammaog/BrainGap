@@ -8,21 +8,30 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install --no-audit --no-fund
+          cache: npm
+      - run: npm ci --no-audit --no-fund
       - run: npx playwright install --with-deps chromium
+      - name: Build aus source/braingap-source.html
+        run: npm run build
+      - name: 59 jsdom-Suiten
+        run: npm run test:suites
       - name: Ausgelieferte Dateien prüfen
         run: npm run check
+      - name: Build ist byte-gleich zu den eingecheckten Dateien
+        run: npm run test:repro
       - name: App in Chromium starten (320 px und 390 px)
         run: npm run smoke
-      - name: Screenshots hochladen
+      - name: Screenshots und Vorschau hochladen
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: screenshots
-          path: screenshots/
+          name: screenshots-und-vorschau
+          path: |
+            screenshots/
+            source/build/dist-preview/

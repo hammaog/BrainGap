@@ -20,3 +20,12 @@ desktop.ini
 *.log
 .env
 .env.*
+
+# Build-Zwischenstände unter source/build
+source/build/dist/
+source/build/dist-test/
+source/build/dist-preview/
+source/build/work/
+source/build/work-vip/
+source/build/vip/
+source/build/build-info.json
