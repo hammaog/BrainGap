@@ -1,0 +1,17 @@
+{
+  "name": "braingap",
+  "version": "0.23.0",
+  "private": true,
+  "description": "BrainGap.gg: Duolingo für League-of-Legends-Makro (PWA)",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "test": "npm run check && npm run smoke",
+    "check": "node scripts/check-dist.mjs",
+    "smoke": "node scripts/browser-smoke.mjs",
+    "serve": "npx --yes http-server -c-1 -p 8080 ."
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}

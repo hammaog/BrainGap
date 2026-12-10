@@ -1,0 +1,22 @@
+# Abhängigkeiten
+node_modules/
+
+# Build-Ausgaben (werden lokal oder in CI erzeugt, nicht eingecheckt)
+dist/
+dist-test/
+dist-preview/
+
+# Test-Ausgaben
+screenshots/
+test-results/
+playwright-report/
+
+# System / Editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.log
+.env
+.env.*
