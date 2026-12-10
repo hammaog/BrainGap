@@ -19,7 +19,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Build aus source/braingap-source.html
         run: npm run build
-      - name: 59 jsdom-Suiten
+      - name: 60 jsdom-Suiten
         run: npm run test:suites
       - name: Ausgelieferte Dateien prüfen
         run: npm run check
