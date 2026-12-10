@@ -1,0 +1,53 @@
+name: Deploy netcup
+
+# Läuft, wenn die CI auf main grün ist (oder per Hand unter Actions > Deploy netcup > Run workflow).
+# Lädt nur die ausgelieferten Dateien per rsync auf den netcup-Server, User "braingap".
+# Der Schlüssel dort darf nur in /srv/braingap/www schreiben (rrsync), sonst nichts.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-netcup
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Auszuliefernde Dateien zusammenstellen
+        run: |
+          mkdir dist
+          cp -r index.html privacy.html sw.js manifest.json icon-192.png icon-512.png icon-maskable-512.png assets dist/
+
+      - name: SSH vorbereiten
+        env:
+          DEPLOY_KEY: ${{ secrets.NETCUP_DEPLOY_KEY }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          echo '62.83.179.65 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGc0eXAU7Dw1TRjTAY+uNJ42sChWHw0WwSQ6+99lVBSS' > ~/.ssh/known_hosts
+
+      - name: Hochladen
+        # Alte gehashte Dateien in assets/ bleiben liegen (P = protect), damit gerade offene Seiten nicht brechen.
+        run: |
+          rsync -rlt --checksum --delete-after --filter='P assets/*' \
+            -e "ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes" \
+            dist/ braingap@62.83.179.65:./
+
+      - name: Prüfen, ob die neue Version ausgeliefert wird
+        run: |
+          want=$(grep -o "const VERSION = '[^']*'" dist/sw.js)
+          got=$(curl -fsS https://braingap-62-83-179-65.sslip.io/sw.js | grep -o "const VERSION = '[^']*'")
+          echo "erwartet: $want / live: $got"
+          test "$want" = "$got"
