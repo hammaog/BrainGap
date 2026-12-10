@@ -8025,13 +8025,13 @@ function MainPicker({ role, champion, onRole, onChampion, mastery }) {
           ? <ChampAvatar name={label} className="w-12 h-12" iconSize={20} ring="border-2 border-[#C89B3C] shadow-[0_0_10px_rgba(200,155,60,.4)]" />
           : <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 border-dashed border-[#C89B3C]/50 text-slate-400"><Icon n="user" size={20} /></span>}
         <div className="min-w-0 flex-1" role="status" aria-live="polite">
-          <div className="truncate font-serif text-base font-bold leading-tight text-[#C89B3C]">{name ? label : 'Kein Main gewählt'}</div>
+          <div className="break-words font-serif text-base font-bold leading-tight text-[#C89B3C]">{name ? label : 'Kein Main gewählt'}</div>
           <div className="text-xs leading-snug text-slate-400">
             {name ? `${roleLabel || 'Rolle wählen'} • Stufe ${info.level} • ${info.mp.toLocaleString('de-DE')} MP` : 'Ohne Auswahl: Jax (Top)'}
           </div>
         </div>
         <button type="button" onClick={() => { setOpen(o => !o); setQ(''); }} aria-expanded={open} aria-controls="champ-panel"
-          className="min-h-[44px] shrink-0 rounded-lg border border-[#0AC8B9] bg-[#0AC8B9]/10 px-2.5 py-2 text-xs font-bold text-[#0AC8B9] transition active:scale-95">
+          className="min-h-[44px] max-w-[40%] shrink-0 rounded-lg border border-[#0AC8B9] bg-[#0AC8B9]/10 px-2.5 py-2 text-xs font-bold leading-tight text-balance text-[#0AC8B9] transition active:scale-95">
           {open ? 'Schließen ▴' : name ? 'Champion wechseln ▾' : 'Champion wählen ▾'}
         </button>
       </div>
