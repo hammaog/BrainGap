@@ -66,20 +66,30 @@ fs.writeFileSync(path.join(OUT_TEST, 'data.js'), dataOut);
 
 // ---------- 5) CSS: Tailwind-Scan über den App-Code, danach die eigenen Stile ----------
 fs.writeFileSync(path.join(WORK, 'tw-in.css'), '@tailwind base;\n@tailwind components;\n@tailwind utilities;\n');
-fs.writeFileSync(path.join(WORK, 'tailwind.config.cjs'), `module.exports = { content: [${JSON.stringify(path.join(WORK, 'app-code.jsx'))}], theme: { extend: {} }, plugins: [] };\n`);
+fs.writeFileSync(path.join(WORK, 'tailwind.config.cjs'), `module.exports = { content: [${JSON.stringify(path.join(WORK, 'app-code.jsx'))}], theme: { extend: { fontFamily: { serif: ['Cinzel', 'Georgia', 'Cambria', '"Times New Roman"', 'serif'] } } }, plugins: [] };\n`);
 execFileSync(process.execPath, [createRequire(import.meta.url).resolve('tailwindcss/lib/cli.js'), '-i', path.join(WORK, 'tw-in.css'), '-o', path.join(WORK, 'tw-out.css'), '-c', path.join(WORK, 'tailwind.config.cjs'), '--minify'], { stdio: ['ignore', 'ignore', 'pipe'] });
 const twCss = fs.readFileSync(path.join(WORK, 'tw-out.css'), 'utf8');
 // Reihenfolge wie bisher im Browser: zuerst die eigenen Stile, danach Tailwind
-const cssRes = await esbuild.transform(styleCss + '\n' + twCss, { loader: 'css', minify: true, charset: 'utf8' });
+// Schriften: url(fonts/<name>.woff2) aus dem eigenen CSS wird zu einer gehashten Datei neben dem CSS in assets/
+const FONT_DIR = process.env.BG_FONTS || path.join(ROOT, '..', 'fonts');   // source/fonts
+const fonts = [];   // { src, name, buf }
+const styleCssFonts = styleCss.replace(/url\(fonts\/([A-Za-z0-9._-]+\.woff2)\)/g, (m, f) => {
+  const fp = path.join(FONT_DIR, f); must(fs.existsSync(fp), 'Schrift fehlt: ' + fp);
+  let e = fonts.find(x => x.src === f);
+  if (!e) { const buf = fs.readFileSync(fp); e = { src: f, name: f.replace(/\.woff2$/, '') + '.' + hash(buf) + '.woff2', buf }; fonts.push(e); }
+  return `url(${e.name})`;
+});
+const cssRes = await esbuild.transform(styleCssFonts + '\n' + twCss, { loader: 'css', minify: true, charset: 'utf8' });
 const appCss = cssRes.code;
 
 // ---------- 6) Dateien mit Inhalts-Hash schreiben ----------
 const names3 = { js: `app.${hash(appJs)}.js`, css: `app.${hash(appCss)}.css`, data: `data.${hash(dataOut)}.js` };
+for (const f of fonts) fs.writeFileSync(path.join(OUT, 'assets', f.name), f.buf);
 fs.writeFileSync(path.join(OUT, 'assets', names3.js), appJs); fs.writeFileSync(path.join(OUT, 'assets', names3.css), appCss); fs.writeFileSync(path.join(OUT, 'assets', names3.data), dataOut);
 const swReg = `<script>\n  /* Service Worker: Offline-Cache und PWA-Installierbarkeit (sw.js liegt neben der index.html) */\n  if ('serviceWorker' in navigator) {\n    window.addEventListener('load', () => {\n      navigator.serviceWorker.register('sw.js').catch(err => console.info('BrainGap: Service Worker nicht registriert (z. B. kein HTTPS)', err));\n    });\n  }\n</script>`;
-const indexHtml = `<!DOCTYPE html>\n<html lang="de">\n<head>\n${headTags.join('\n')}\n<link rel="stylesheet" href="assets/${names3.css}">\n</head>\n<body>\n<div id="root"></div>\n${footer}\n<script src="assets/${names3.data}" defer></script>\n<script src="assets/${names3.js}" defer></script>\n${swReg}\n</body>\n</html>\n`;
+const indexHtml = `<!DOCTYPE html>\n<html lang="de">\n<head>\n${headTags.join('\n')}\n${fonts.map(f => `<link rel="preload" href="assets/${f.name}" as="font" type="font/woff2" crossorigin>\n`).join('')}<link rel="stylesheet" href="assets/${names3.css}">\n</head>\n<body>\n<div id="root"></div>\n${footer}\n<script src="assets/${names3.data}" defer></script>\n<script src="assets/${names3.js}" defer></script>\n${swReg}\n</body>\n</html>\n`;
 fs.writeFileSync(path.join(OUT, 'index.html'), indexHtml);
-const buildAssets = [`assets/${names3.css}`, `assets/${names3.data}`, `assets/${names3.js}`];
+const buildAssets = [`assets/${names3.css}`, `assets/${names3.data}`, `assets/${names3.js}`, ...fonts.map(f => `assets/${f.name}`)];
 fs.writeFileSync(path.join(OUT, 'sw.js'), fs.readFileSync(path.join(ROOT, 'sw.template.js'), 'utf8').replace('__VERSION__', VERSION).replace('__BUILD_ASSETS__', JSON.stringify(buildAssets, null, 2)));
 for (const f of ['manifest.json', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png']) { must(fs.existsSync(path.join(STATIC_DIR, f)), f + ' fehlt'); fs.copyFileSync(path.join(STATIC_DIR, f), path.join(OUT, f)); }
 
@@ -120,7 +130,7 @@ nav{display:flex;gap:0 14px;flex-wrap:wrap;font-size:15px}nav a{display:inline-b
 
 // ---------- 7) Vorschau in einer Datei (für die Artifact-Vorschau) ----------
 const esc = s => s.replace(/<\/script/gi, '<\\/script');
-fs.writeFileSync(path.join(OUT_PREVIEW, 'braingap-preview.html'), `<!DOCTYPE html>\n<html lang="de">\n<head>\n${headTags.filter(t => !/rel="(manifest|icon|apple-touch-icon)"/.test(t)).join('\n')}\n<style>${appCss}</style>\n</head>\n<body>\n<div id="root"></div>\n${footer}\n<script>${esc(dataOut)}</script>\n<script>${esc(appJs)}</script>\n</body>\n</html>\n`);
+fs.writeFileSync(path.join(OUT_PREVIEW, 'braingap-preview.html'), `<!DOCTYPE html>\n<html lang="de">\n<head>\n${headTags.filter(t => !/rel="(manifest|icon|apple-touch-icon)"/.test(t)).join('\n')}\n<style>${fonts.reduce((c, f) => c.split(`url(${f.name})`).join(`url(data:font/woff2;base64,${f.buf.toString('base64')})`), appCss)}</style>\n</head>\n<body>\n<div id="root"></div>\n${footer}\n<script>${esc(dataOut)}</script>\n<script>${esc(appJs)}</script>\n</body>\n</html>\n`);
 
 // ---------- 8) Prüfungen und Bericht ----------
 const all = [indexHtml, appJs, appCss, dataOut, fs.readFileSync(path.join(OUT, 'sw.js'), 'utf8')].join('\n');
@@ -130,7 +140,8 @@ must(!/text\/babel|babel\.min|@babel\/standalone/.test(indexHtml + appJs), 'Babe
 const hosts = [...new Set([...all.matchAll(/https?:\/\/([a-z0-9.\-]+)/gi)].map(m => m[1].toLowerCase()))].sort();
 console.log('Build ' + VERSION + ' fertig');
 for (const [k, f] of [['app.js', names3.js], ['app.css', names3.css], ['data.js', names3.data]]) { const b = fs.readFileSync(path.join(OUT, 'assets', f)); console.log(`  ${f.padEnd(24)} ${kb(b.length).padStart(8)}  (gzip ${kb(zlib.gzipSync(b).length)})`); }
+for (const f of fonts) console.log(`  ${f.name.padEnd(24)} ${kb(f.buf.length).padStart(8)}  (Schrift, selbst gehostet)`);
 console.log(`  index.html ${kb(indexHtml.length)} | sw.js ${kb(fs.statSync(path.join(OUT, 'sw.js')).size)} | Vorschau-Datei ${kb(fs.statSync(path.join(OUT_PREVIEW, 'braingap-preview.html')).size)}`);
 console.log('  Externe Hosts in den Ergebnisdateien:', hosts.join(', '));
 console.log('  Tailwind-CSS-Regeln: ' + (twCss.match(/\{/g) || []).length + ' | Hook-Namen: ' + names.length);
-fs.writeFileSync(process.env.BG_INFO || path.join(ROOT, 'build-info.json'), JSON.stringify({ version: VERSION, files: names3, buildAssets, hosts }, null, 1));
+fs.writeFileSync(process.env.BG_INFO || path.join(ROOT, 'build-info.json'), JSON.stringify({ version: VERSION, files: { ...names3, fonts: fonts.map(f => f.name) }, buildAssets, hosts }, null, 1));

@@ -13,10 +13,11 @@ Das Repo hat zwei Teile: das **Hauptverzeichnis** ist die fertige App, die ausge
 | `index.html`, `sw.js`, `assets/` | gebaute App. **Nicht von Hand bearbeiten**, wird von `npm run release` erzeugt |
 | `manifest.json`, `icon-*.png` | statische Dateien, von Hand gepflegt |
 | `impressum.html`, `privacy.html` | Rechtstexte als eigene Seiten, werden beim Build aus `LEGAL_DOCS` im Quelltext erzeugt. **Nicht von Hand bearbeiten** |
+| `source/fonts/` | Anzeigeschrift Cinzel (OFL-Lizenz), selbst gehostet, landet beim Build gehasht in `assets/` |
 | `vercel.json` | sagt Vercel, dass es nichts installieren oder bauen soll, sondern das Hauptverzeichnis ausliefert |
 | `source/braingap-source.html` | **der Quelltext**: Stile, Wörterbuch DE→EN, Szenario-Bank und der ganze React-Code (JSX) in einer Datei |
 | `source/build/` | Build-Skript (esbuild + Tailwind), Service-Worker-Vorlage |
-| `source/tests/` | 60 Test-Suiten (jsdom, laufen ohne Browser) |
+| `source/tests/` | 61 Test-Suiten (jsdom, laufen ohne Browser) |
 | `scripts/` | Test-Runner, Prüfungen, Release, Browser-Smoke-Test |
 | `.github/workflows/ci.yml` | führt bei jedem Push und Pull Request alles aus |
 
@@ -41,9 +42,9 @@ Am Handy im selben WLAN testen: `npm run serve`, dann am Handy `http://<IP-des-P
 
 1. Neuen Branch anlegen: `git switch -c fix/mein-thema`
 2. `source/braingap-source.html` bearbeiten. Nie die Dateien in `assets/` direkt ändern, die werden beim nächsten Build überschrieben.
-3. Neu bauen und ins Hauptverzeichnis übernehmen, dabei die Version um eins erhöhen (Version steht in `sw.js`, aktuell `v25`):
+3. Neu bauen und ins Hauptverzeichnis übernehmen, dabei die Version um eins erhöhen (Version steht in `sw.js`, aktuell `v26`):
    ```bash
-   BG_VERSION=v26 npm run release        # Windows PowerShell: $env:BG_VERSION="v26"; npm run release
+   BG_VERSION=v27 npm run release        # Windows PowerShell: $env:BG_VERSION="v27"; npm run release
    ```
    Die Version bestimmt den Namen des Service-Worker-Caches. Ohne neue Version behalten Handys, die die App installiert haben, länger den alten Stand.
 4. `npm test`, dann alles committen: Quelltext **und** die neuen Dateien in `assets/`, `index.html`, `sw.js`.
@@ -56,10 +57,11 @@ Vergisst man Schritt 3, schlägt die CI im Schritt „Build ist byte-gleich“ f
 | Befehl | Was | Dauer |
 |---|---|---|
 | `npm run build` | baut aus dem Quelltext nach `source/build/dist/` (Produktion), `dist-test/` (für die Tests), `dist-preview/` (alles in einer HTML-Datei) | ≈ 2 s |
-| `npm run test:suites` | 60 jsdom-Suiten: Spiellogik, Ränge, LP, Mastery, Übersetzung, Barrierefreiheit, Service Worker, Inhalte | ≈ 80 s |
+| `npm run test:suites` | 61 jsdom-Suiten: Spiellogik, Ränge, LP, Mastery, Übersetzung, Barrierefreiheit, Service Worker, Inhalte, Optik, Kontaktformular | ≈ 80 s |
 | `npm run check` | ausgelieferte Dateien: Hashes stimmen, keine verwaisten Assets, `sw.js` cached genau die Dateien aus `index.html`, Syntax, Icons | < 1 s |
 | `npm run test:repro` | frischer Build ist byte-gleich zu den eingecheckten Dateien | < 1 s |
 | `npm run smoke` | startet die App in echtem Chromium bei 320 und 390 px, tippt den Splash an, prüft auf JS-Fehler und seitliches Überlaufen, speichert Screenshots in `screenshots/` | ≈ 10 s |
+| `node scripts/visual-tour.mjs` | optional: Rundgang durch 8 Bildschirme plus Rangaufstieg bei 320 und 390 px, Bilder in `screenshots/tour/` (für Vorher/Nachher-Vergleiche, prüft nichts) | ≈ 30 s |
 
 Einzelne Suiten: `npm run test:suites -- t24 t37`. Parallelität: `BG_JOBS=2`. Die Suiten laden den gebauten Test-Code aus `source/build/dist-test/`, deshalb vorher einmal `npm run build`.
 

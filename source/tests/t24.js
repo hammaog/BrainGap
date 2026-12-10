@@ -105,7 +105,8 @@ const L={blue:slots('blue'),red:slots('red')};const lineupNames=[...L.blue,...L.
 toPlan(m);click(planBtn(m,true));dismissLevel(m);
 click($b(m.c,'Phase 1 starten'));
 const allPool=[...new Set(api.ROLES_ORDER.flatMap(r=>Object.keys(api.ROLE_POOL[r])))];
-const lnorm=new Set(lineupNames.map(api.normName));
+const DD_ALIAS={wukong:'monkeyking',renataglasc:'renata',nunuwillump:'nunu'};   // Bild-IDs bei Data Dragon heißen anders als der Champion (Wukong -> MonkeyKing.png)
+const lnorm=new Set(lineupNames.map(api.normName).flatMap(n=>[n,DD_ALIAS[n]].filter(Boolean)));
 const outcomes=[true,false,false,true,true];let st=api.MV2_START,state='EVEN';const phaseLog=[];
 let foreign=[],badImg=[];
 check('Phase 1: HUD startet bei 0 ⚔️ 0, KDA 0 / 0 / 0, Gold +0g',m.c.querySelector('[data-hud="tk"]').textContent==='0'&&m.c.querySelector('[data-hud="kda"]').textContent==='0 / 0 / 0'&&m.c.querySelector('[data-hud="gold"]').textContent==='+0g');
