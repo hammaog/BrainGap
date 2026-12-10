@@ -47,7 +47,7 @@ const planBtn=(m,ok)=>{const c=planCorrect(m);return [...m.c.querySelectorAll('b
 
 const toPlan=m=>{const d=m.c.querySelector('[data-an="dmg"]');if(d){click(m.c.querySelector('[data-an="dmg"]'));click(m.c.querySelector('[data-an="style"]'));}click(m.c.querySelector('[data-to-plan]'));};
 
-function masteryFlow(root){const B=t=>[...root.querySelectorAll('button')].find(b=>b.textContent.includes(t));const a=B('Annehmen');if(!a)return;click(a);click(B('Bestätigen'));click(root.querySelector('[data-start-mastery]'));tickSec(3);}
+function masteryFlow(root){const B=t=>[...root.querySelectorAll('button')].find(b=>b.textContent.includes(t));const a=B('Annehmen');if(a){click(a);click(B('Bestätigen'));}const s=root.querySelector('[data-start-mastery]');if(!s)return;click(s);tickSec(3);}   // v26: Mastery startet ohne Ready Check und Champion-Wahl direkt im Ladebildschirm
 clock.setSystemTime(new Date('2026-10-12T10:00:00Z'));
 const $b=(root,t)=>[...root.querySelectorAll('button')].find(b=>b.textContent.includes(t));
 api.Sound.play=()=>{};window.scrollTo=()=>{};
@@ -60,8 +60,9 @@ const curMv=()=>{const all=Object.values(api.DYN).filter(s=>s.mv2);for(let i=all
 const chip=()=>{const el=document.querySelector('[data-feedback] [data-chip="kda"]');return el?el.textContent:null};
 const hud=()=>{const h=m.c.querySelector('[data-hud="kda"]');return h?h.textContent:null};
 const out=[];
-for(let ph=1;ph<=4;ph++){const sc=curMv();const idx=sc.options.findIndex(o=>o.lpChange<0);click([...m.c.querySelectorAll('button[data-silent]')][idx]);out.push('Phase '+ph+': '+chip()+' | HUD '+hud());click(document.querySelector('[data-feedback-next]'));}
-check('KDA-Badge: Tod 1 bis 4 ergibt strikt kumuliert 0/1/0, 0/2/0, 0/3/0, 0/4/0 (Badge = HUD)',out.every((l,i)=>l.includes('KDA: 0/'+(i+1)+'/0 | HUD 0 / '+(i+1)+' / 0')),out.join(' ; '));
+const exp=[];let dd=0;
+for(let ph=1;ph<=4;ph++){const sc=curMv();let idx=sc.options.findIndex(o=>o.lpChange<0&&o.ev&&o.ev.death);if(idx<0)idx=sc.options.findIndex(o=>o.lpChange<0);const died=!!sc.options[idx].ev.death;if(died)dd++;exp.push(died?'💀 KDA: 0/'+dd+'/0 | HUD 0 / '+dd+' / 0':'null | HUD 0 / '+dd+' / 0');click([...m.c.querySelectorAll('button[data-silent]')][idx]);out.push('Phase '+ph+': '+chip()+' | HUD '+hud());click(document.querySelector('[data-feedback-next]'));}
+check('KDA-Badge (v26): Tode zählen strikt kumuliert, aber nur bei Antworten, deren Folge ein Tod ist; sonst kein KDA-Badge (Badge = HUD)',out.every((l,i)=>l.endsWith(exp[i])),out.join(' ; ')+' // erwartet '+exp.join(' ; '));
 
 m.unmount();document.body.innerHTML='<div id="root"></div>';
 LS.clear();LS.setItem('braingap.v2',JSON.stringify(GOLD));const m2=mountEl(React.createElement(api.App));
@@ -70,12 +71,12 @@ click($b(d2,'Match-Simulation'));click([...d2.querySelectorAll('button')].find(b
 toPlan(m2);click(planBtn(m2,true));click($b(m2.c,'Phase 1 starten'));
 const out2=[];
 for(let ph=1;ph<=3;ph++){for(let k=0;k<400&&!document.querySelector('[data-feedback]');k++){tick(1000)}out2.push('Phase '+ph+': '+chip()+' | HUD '+(m2.c.querySelector('[data-hud="kda"]')||{}).textContent);click(document.querySelector('[data-feedback-next]'));}
-check('KDA-Badge: Tode durch Zeitablauf zählen ebenfalls kumulativ (0/1/0, 0/2/0, 0/3/0)',out2.every((l,i)=>l.includes('KDA: 0/'+(i+1)+'/0')),out2.join(' ; '));
+check('v26: Zeitablauf kostet Gold, aber nie ein Leben (kein KDA-Badge, HUD bleibt 0 / 0 / 0)',out2.every(l=>l.endsWith('null | HUD 0 / 0 / 0')),out2.join(' ; '));
 const SRC0=fs.readFileSync(process.argv[2],"utf8");
 const HEAD=SRC0.slice(0,SRC0.indexOf('<script src'));
 check('Header (Dashboard und Szenario): kein LangToggle mehr im Quelltext der Header',!/<Hearts n=\{hearts\} \/><LangToggle/.test(SRC0)&&!/<LangToggle \/><SoundToggle/.test(SRC0)&&(SRC0.match(/<LangToggle/g)||[]).length===1);
 check('Szenario-Kopfzeile: Glossar- und Home-Button mindestens 44x44 px, Icons 21 px',(SRC0.match(/h-\[44px\] w-\[44px\] min-h-\[44px\] min-w-\[44px\]/g)||[]).length===2&&/<Icon n="book" size=\{21\}/.test(SRC0)&&/<Icon n="home" size=\{21\}/.test(SRC0));
-check('Szenario-Kopfzeile: der Titel (Zeit • Phase) bleibt flexibel und kürzt sich mit Auslassungspunkten',/inline-flex min-w-0 shrink items-center/.test(SRC0)&&/min-w-0 truncate text-sm font-bold leading-none">\{tag\}/.test(SRC0));
+check('Szenario-Kopfzeile: der Titel (Zeit • Phase) bleibt flexibel und bricht um statt abgeschnitten zu werden (v26)',/inline-flex min-w-0 shrink items-center/.test(SRC0)&&/min-w-0 text-sm font-bold leading-tight \[overflow-wrap:anywhere\]" data-scenario-tag="true">\{tag\}/.test(SRC0));
 check('Tab-Bar: Icons 24 px und Touch-Bereich mindestens 60 px hoch',/min-h-\[60px\] py-2\.5 flex flex-col items-center justify-center/.test(SRC0)&&/<Icon n=\{ic\} size=\{24\}/.test(SRC0));
 check('PWA: Manifest relativ verlinkt',/<link rel="manifest" href="manifest\.json">/.test(HEAD));
 check('PWA: iOS-Meta-Tags (capable, translucent Statusleiste, Titel BrainGap)',/<meta name="apple-mobile-web-app-capable" content="yes">/.test(HEAD)&&/<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">/.test(HEAD)&&/<meta name="apple-mobile-web-app-title" content="BrainGap">/.test(HEAD));

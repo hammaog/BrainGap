@@ -48,7 +48,7 @@ const planBtn=(m,ok)=>{const c=planCorrect(m);return [...m.c.querySelectorAll('b
 
 const toPlan=m=>{const d=m.c.querySelector('[data-an="dmg"]');if(d){click(m.c.querySelector('[data-an="dmg"]'));click(m.c.querySelector('[data-an="style"]'));}click(m.c.querySelector('[data-to-plan]'));};
 
-function masteryFlow(root){const B=t=>[...root.querySelectorAll('button')].find(b=>b.textContent.includes(t));const a=B('Annehmen');if(!a)return;click(a);click(B('Bestätigen'));click(root.querySelector('[data-start-mastery]'));tickSec(3);}
+function masteryFlow(root){const B=t=>[...root.querySelectorAll('button')].find(b=>b.textContent.includes(t));const a=B('Annehmen');if(a){click(a);click(B('Bestätigen'));}const s=root.querySelector('[data-start-mastery]');if(!s)return;click(s);tickSec(3);}   // v26: Mastery startet ohne Ready Check und Champion-Wahl direkt im Ladebildschirm
 // ===== Audit-Bibliothek: spielt echte Läufe in der App =====
 window.scrollTo=()=>{};window.HTMLElement.prototype.scrollIntoView=()=>{};api.Sound&&(api.Sound.play=()=>{});
 let SEED=12345;const rndA=()=>{let t=(SEED+=0x6D2B79F5);t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296};   // mulberry32
@@ -180,13 +180,13 @@ click(a.c.querySelector('[data-legal-link="imprint"]'));all66=all66.concat(colle
 click([...a.c.querySelectorAll('nav button')].find(b=>b.textContent.includes('Leaderboard')));all66=all66.concat(collect(a.c,'Rangliste'));a.unmount();
 seedSave('Midlane','Ahri',{hearts:0});a=freshApp();click([...a.c.querySelectorAll('button')].find(b=>b.textContent.includes('Ranked Match')&&!b.getAttribute('aria-label')));all66=all66.concat(collect(document,'Herz-Dialog'));a.unmount();
 seedSave('Midlane','Ahri');a=freshApp();const bt66=re=>[...a.c.querySelectorAll('button')].find(b=>re.test(b.textContent));
-click([...a.c.querySelectorAll('button')].find(b=>/Champion Mastery (Modus|Mode)/.test(b.textContent)&&!b.getAttribute('aria-label')));all66=all66.concat(collect(document,'Mastery-Start'));click(bt66(/Annehmen/));click(bt66(/Bestätigen: Ahri/));all66=all66.concat(collect(document,'Aufstellung'));click(a.c.querySelector('[data-start-mastery]'));tickSec(4);all66=all66.concat(collect(document,'Szenario'));
+click([...a.c.querySelectorAll('button')].find(b=>/Champion Mastery (Modus|Mode)/.test(b.textContent)&&!b.getAttribute('aria-label')));all66=all66.concat(collect(document,'Mastery-Start'));all66=all66.concat(collect(document,'Aufstellung'));click(a.c.querySelector('[data-start-mastery]'));tickSec(4);all66=all66.concat(collect(document,'Szenario'));
 const failDom=all66.filter(x=>!okBtn(x.c));
 check('DOM-Stichprobe ('+all66.length+' Buttons auf 9 Bildschirmen: Start, Profil, Impressum, Rangliste, Herz-Dialog, Mastery-Start, Aufstellung, Szenario): jeder Button hat mindestens 44 px oder ist Fließtext-Link',failDom.length===0,failDom.slice(0,4).map(x=>x.t+': '+x.c.slice(0,60)).join(' | '));
 a.unmount();
 // ===== 8) Endscreen bei 320 px =====
 {const sc66=(plan)=>{seedSave('Midlane','Ahri');const app=freshApp();const bt=re=>[...app.c.querySelectorAll('button')].find(b=>re.test(b.textContent));
-  click([...app.c.querySelectorAll('button')].find(b=>/Champion Mastery (Modus|Mode)/.test(b.textContent)&&!b.getAttribute('aria-label')));click(bt(/Annehmen/));click(bt(/Bestätigen: Ahri/));click(app.c.querySelector('[data-start-mastery]'));tickSec(4);
+  click([...app.c.querySelectorAll('button')].find(b=>/Champion Mastery (Modus|Mode)/.test(b.textContent)&&!b.getAttribute('aria-label')));click(app.c.querySelector('[data-start-mastery]'));tickSec(4);
   for(let st=0;st<5;st++){const all=Object.values(api.DYN).filter(s=>s._bank);let sc=null;for(let i=all.length-1;i>=0;i--)if(app.c.textContent.includes(all[i].context)){sc=all[i];break}
    const idx=sc.options.findIndex(o=>plan[st]==='r'?o.lpChange>0:o.lpChange<0);click([...app.c.querySelectorAll('button[data-silent]')][idx]);tick(300);const nx=document.querySelector('[data-feedback-next]');if(nx)click(nx)}
   return app};

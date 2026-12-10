@@ -48,7 +48,7 @@ const planBtn=(m,ok)=>{const c=planCorrect(m);return [...m.c.querySelectorAll('b
 
 const toPlan=m=>{const d=m.c.querySelector('[data-an="dmg"]');if(d){click(m.c.querySelector('[data-an="dmg"]'));click(m.c.querySelector('[data-an="style"]'));}click(m.c.querySelector('[data-to-plan]'));};
 
-function masteryFlow(root){const B=t=>[...root.querySelectorAll('button')].find(b=>b.textContent.includes(t));const a=B('Annehmen');if(!a)return;click(a);click(B('Bestätigen'));click(root.querySelector('[data-start-mastery]'));tickSec(3);}
+function masteryFlow(root){const B=t=>[...root.querySelectorAll('button')].find(b=>b.textContent.includes(t));const a=B('Annehmen');if(a){click(a);click(B('Bestätigen'));}const s=root.querySelector('[data-start-mastery]');if(!s)return;click(s);tickSec(3);}   // v26: Mastery startet ohne Ready Check und Champion-Wahl direkt im Ladebildschirm
 // ===== Audit-Bibliothek: spielt echte Läufe in der App =====
 window.scrollTo=()=>{};window.HTMLElement.prototype.scrollIntoView=()=>{};api.Sound&&(api.Sound.play=()=>{});
 let SEED=12345;const rndA=()=>{let t=(SEED+=0x6D2B79F5);t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296};   // mulberry32
@@ -169,7 +169,7 @@ const seedH=(h)=>{seedSave('Midlane','Ahri',{hearts:h})};
  api.setLangGlobal('de');m.unmount();document.body.innerHTML='<div id="root"></div>';}
 {seedH(0);const m=mountEl(React.createElement(api.App));
  const bt=re=>[...m.c.querySelectorAll('button')].find(b=>re.test(b.textContent));
- click([...m.c.querySelectorAll('button')].find(b=>/Champion Mastery (Modus|Mode)/.test(b.textContent)&&!b.getAttribute('aria-label')));click(bt(/Annehmen/));click(bt(/Bestätigen: Ahri/));
+ click([...m.c.querySelectorAll('button')].find(b=>/Champion Mastery (Modus|Mode)/.test(b.textContent)&&!b.getAttribute('aria-label')));
  check('Mastery ist mit 0 Herzen wirklich spielbar: kein Herz-Dialog, der Start-Knopf erscheint, Match-Aufstellung sichtbar',!!m.c.querySelector('[data-start-mastery]')&&!/Keine Herzen mehr/.test(m.c.textContent));
  click(m.c.querySelector('[data-start-mastery]'));tickSec(4);
  check('… und das erste Szenario des neuen Pools erscheint (Ahri gegen einen Gegner, Kopfzeile "Minute …: Du bist Ahri … gegen Name.")',/Minute \d+:\d{2}: Du bist Ahri \([^)]+\) gegen [^.]+\./.test(m.c.textContent)||/Minute \d+:\d{2}: Du bist Ahri/.test(m.c.textContent),m.c.textContent.match(/Minute[^.]*\./)&&m.c.textContent.match(/Minute[^.]*\./)[0]);

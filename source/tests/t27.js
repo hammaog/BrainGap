@@ -47,7 +47,7 @@ const planBtn=(m,ok)=>{const c=planCorrect(m);return [...m.c.querySelectorAll('b
 
 const toPlan=m=>{const d=m.c.querySelector('[data-an="dmg"]');if(d){click(m.c.querySelector('[data-an="dmg"]'));click(m.c.querySelector('[data-an="style"]'));}click(m.c.querySelector('[data-to-plan]'));};
 
-function masteryFlow(root){const B=t=>[...root.querySelectorAll('button')].find(b=>b.textContent.includes(t));const a=B('Annehmen');if(!a)return;click(a);click(B('Bestätigen'));click(root.querySelector('[data-start-mastery]'));tickSec(3);}
+function masteryFlow(root){const B=t=>[...root.querySelectorAll('button')].find(b=>b.textContent.includes(t));const a=B('Annehmen');if(a){click(a);click(B('Bestätigen'));}const s=root.querySelector('[data-start-mastery]');if(!s)return;click(s);tickSec(3);}   // v26: Mastery startet ohne Ready Check und Champion-Wahl direkt im Ladebildschirm
 clock.setSystemTime(new Date('2026-10-12T10:00:00Z'));
 const $b=(root,t)=>[...root.querySelectorAll('button')].find(b=>b.textContent.includes(t));
 api.Sound.play=()=>{};window.scrollTo=()=>{};
@@ -59,7 +59,7 @@ const startMatch=m=>{click([...m.c.querySelectorAll('button')].find(b=>b.textCon
  const blue=slots(m,'blue'),red=slots(m,'red');
  toPlan(m);click(planBtn(m,true));click($b(m.c,'Phase 1 starten'));return {blue,red};};
 const curMv=m=>{const all=Object.values(api.DYN).filter(s=>s.mv2);for(let i=all.length-1;i>=0;i--)if(m.c.textContent.includes(all[i].context))return all[i];return null;};
-const answer=(m,ok)=>{const sc=curMv(m);const idx=sc.options.findIndex(o=>ok?o.lpChange>0:o.lpChange<0);click([...m.c.querySelectorAll('button[data-silent]')][idx]);return sc;};
+const answer=(m,ok)=>{const sc=curMv(m);let idx=sc.options.findIndex(o=>ok?o.lpChange>0:(o.lpChange<0&&o.ev&&o.ev.death));if(idx<0)idx=sc.options.findIndex(o=>ok?o.lpChange>0:o.lpChange<0);sc._chosen=sc.options[idx];click([...m.c.querySelectorAll('button[data-silent]')][idx]);return sc;};   // v26: falsch = möglichst eine Antwort, deren Folge ein Tod ist
 const fb=m=>m.c.querySelector('[data-feedback]');
 const ancestors=el=>{const out=[];for(let e=el;e&&e.id!=='root';e=e.parentElement)out.push(e);return out;};
 const tag=m=>(m.txt().match(/\((\d)\/5\)/)||[])[1];
@@ -89,20 +89,20 @@ click($b(fb(m),'WEITER ZU PHASE 2'));
 check('Klick schließt das Pop-up und lädt Phase 2',!fb(m)&&tag(m)==='2');
 // ===== Phase 2 (AHEAD) falsch =====
 sc=answer(m,false);modal=fb(m);
-check('Falsch: rotes Banner "DU WURDEST ELIMINIERT!" mit rotem Flash',modal.querySelector('[data-banner="death"]').textContent==='DU WURDEST ELIMINIERT!'&&!!modal.querySelector('.redflash'));
+check('Falsch: "DU WURDEST ELIMINIERT!" mit rotem Flash nur, wenn die Folge der Antwort ein Tod ist (v26)',sc._chosen.ev.death?(modal.querySelector('[data-banner="death"]').textContent==='DU WURDEST ELIMINIERT!'&&!!modal.querySelector('.redflash')):(!modal.querySelector('[data-banner="death"]')&&!modal.querySelector('.redflash')));
 check('Falsch: groß "❌ BESTRAFT!" und Hinweis "Fehlentscheidung"',modal.querySelector('[data-verdict]').textContent==='❌ BESTRAFT!'&&modal.textContent.includes('Fehlentscheidung'));
 const bad=sc.options.find(o=>o.lpChange<0&&modal.textContent.includes(o.label.slice(3)));
 check('Falsch: Coach-Erklärung mit Deiner Wahl, Direkter Folge und Team-Schaden (zwei Sätze)',(()=>{const t=modal.querySelector('[data-feedback-coach]').textContent;return t.includes('Deine Wahl:')&&t.includes('Direkte Folge:')&&t.includes('Team-Schaden:')&&!!bad&&t.includes(bad.chain[0])&&t.includes(bad.chain[1])})());
 const hudKda=()=>m.c.querySelector('[data-hud="kda"]').textContent.replace(/\s/g,'');
 const kdaChip=el=>{const c=el.querySelector('[data-chip="kda"]');return c?c.textContent.replace(/\s/g,''):null};
-check('Falsch (Phase 2): Badges "Gegner: +N Kill", "KDA" (kumulativer Match-Stand wie im HUD), "Gold-Verlust: -…g" und Spielstand, ohne Klammer-Gesamtwert',(()=>{const mm=modal.querySelector('[data-feedback-map]'),ch=chipTxt(mm);return /enemy=🔴 Gegner: \+\d Kills?/.test(ch)&&kdaChip(mm)==='💀KDA:'+hudKda()&&/^💀KDA:\d+\/[1-9]\d*\/\d+$/.test(kdaChip(mm))&&/gold=🪙 Gold-Verlust: -[\d.]+g/.test(ch)&&/state=(⚖️ Spielstand: Ausgeglichen|📈 Spielstand: Vorteil|📉 Spielstand: Rückstand)$/.test(ch)&&!/gesamt|\(/.test(mm.textContent)})(),chipTxt(modal.querySelector('[data-feedback-map]'))+' | HUD '+hudKda());
+check('Falsch (Phase 2): bei Tod Badges "Gegner: +N Kill" und "KDA" (Match-Stand wie im HUD), sonst nur "Gold-Verlust" und Spielstand (v26)',sc._chosen.ev.death?((()=>{const mm=modal.querySelector('[data-feedback-map]'),ch=chipTxt(mm);return /enemy=🔴 Gegner: \+\d Kills?/.test(ch)&&kdaChip(mm)==='💀KDA:'+hudKda()&&/^💀KDA:\d+\/[1-9]\d*\/\d+$/.test(kdaChip(mm))&&/gold=🪙 Gold-Verlust: -[\d.]+g/.test(ch)&&/state=(⚖️ Spielstand: Ausgeglichen|📈 Spielstand: Vorteil|📉 Spielstand: Rückstand)$/.test(ch)&&!/gesamt|\(/.test(mm.textContent)})()):(()=>{const mm=modal.querySelector('[data-feedback-map]'),ch=chipTxt(mm);return !kdaChip(mm)&&/gold=🪙 Gold-Verlust: -[\d.]+g/.test(ch)})(),chipTxt(modal.querySelector('[data-feedback-map]'))+' | HUD '+hudKda());
 const dAfterP2=+hudKda().split('/')[1].replace(/\D.*/,'');
 check('Falsch: der Shake-Effekt läuft im Hintergrund, das Pop-up wackelt nicht mit',!!m.c.querySelector('.shake')&&!ancestors(modal).some(e=>/\bshake\b/.test(e.className||'')));
 check('Inhalt passt in den Bildschirm: maximale Höhe calc(100dvh - 32px) mit internem Scroll',/calc\(100dvh - 32px\)/.test(modal.firstElementChild.getAttribute('style')||'')&&/overflow-y-auto/.test(modal.firstElementChild.className));
 click($b(fb(m),'WEITER ZU PHASE 3'));
 // Phase 3 EVEN falsch -> Phase 4 BEHIND richtig (Objective-Banner)
-answer(m,false);
-check('Phase 3 falsch: die Match-KDA zählt phasenübergreifend weiter (Tode '+dAfterP2+' -> '+(dAfterP2+1)+'), das Badge zeigt den Gesamtstand und nicht nur "0/1/0"',(()=>{const mm=fb(m).querySelector('[data-feedback-map]'),c=kdaChip(mm),d=+hudKda().split('/')[1];return d===dAfterP2+1&&c==='💀KDA:'+hudKda()})(),kdaChip(fb(m).querySelector('[data-feedback-map]'))+' | HUD '+hudKda());
+sc=answer(m,false);
+check('Phase 3 falsch: die Match-KDA zählt phasenübergreifend weiter (Tode '+dAfterP2+' -> '+(dAfterP2+1)+'), das Badge zeigt den Gesamtstand und nicht nur "0/1/0"',(()=>{const mm=fb(m).querySelector('[data-feedback-map]'),c=kdaChip(mm),d=+hudKda().split('/')[1];return sc._chosen.ev.death?(d===dAfterP2+1&&c==='💀KDA:'+hudKda()):(d===dAfterP2&&!c)})(),kdaChip(fb(m).querySelector('[data-feedback-map]'))+' | HUD '+hudKda());
 click($b(fb(m),'WEITER ZU PHASE 4'));
 sc=answer(m,true);modal=fb(m);
 check('Objective-Banner im Pop-up entspricht der gespielten Variante ('+(sc.mv2.ev.ok.obj||'keines')+')',sc.mv2.ev.ok.obj?modal.querySelector('[data-banner="obj"]').textContent===sc.mv2.ev.ok.obj:!modal.querySelector('[data-banner="obj"]'));

@@ -47,7 +47,7 @@ const planBtn=(m,ok)=>{const c=planCorrect(m);return [...m.c.querySelectorAll('b
 
 const toPlan=m=>{const d=m.c.querySelector('[data-an="dmg"]');if(d){click(m.c.querySelector('[data-an="dmg"]'));click(m.c.querySelector('[data-an="style"]'));}click(m.c.querySelector('[data-to-plan]'));};
 
-function masteryFlow(root){const B=t=>[...root.querySelectorAll('button')].find(b=>b.textContent.includes(t));const a=B('Annehmen');if(!a)return;click(a);click(B('Bestätigen'));click(root.querySelector('[data-start-mastery]'));tickSec(3);}
+function masteryFlow(root){const B=t=>[...root.querySelectorAll('button')].find(b=>b.textContent.includes(t));const a=B('Annehmen');if(a){click(a);click(B('Bestätigen'));}const s=root.querySelector('[data-start-mastery]');if(!s)return;click(s);tickSec(3);}   // v26: Mastery startet ohne Ready Check und Champion-Wahl direkt im Ladebildschirm
 clock.setSystemTime(new Date('2026-10-12T10:00:00Z'));
 const TODAY=new Date().toISOString().slice(0,10);
 const $b=(root,t)=>[...root.querySelectorAll('button')].find(b=>b.textContent.includes(t));
@@ -59,7 +59,7 @@ const dismissLevel=m=>{const d=m.c.querySelector('[aria-label="Level-Up"]');if(d
 const openRanked=(m,roleText)=>{click([...m.c.querySelectorAll('button')].find(b=>b.textContent.includes('Ranked Match')&&!b.getAttribute('aria-label')));
  const dlg=m.c.querySelector('[role="dialog"]');click($b(dlg,'Match-Simulation'));click([...dlg.querySelectorAll('button')].find(b=>b.textContent.trim()===roleText));click([...dlg.querySelectorAll('button')].find(b=>b.textContent.trim()==='Start'));};
 const curMv=m=>{const all=Object.values(api.DYN).filter(s=>s.mv2);for(let i=all.length-1;i>=0;i--)if(m.c.textContent.includes(all[i].context))return all[i];return null;};
-const answer=(m,ok)=>{const sc=curMv(m);const idx=sc.options.findIndex(o=>ok?o.lpChange>0:o.lpChange<0);click([...m.c.querySelectorAll('button[data-silent]')][idx]);return sc;};
+const answer=(m,ok)=>{const sc=curMv(m);let idx=sc.options.findIndex(o=>ok?o.lpChange>0:(o.lpChange<0&&o.ev&&o.ev.death));if(idx<0)idx=sc.options.findIndex(o=>ok?o.lpChange>0:o.lpChange<0);sc._chosen=sc.options[idx];click([...m.c.querySelectorAll('button[data-silent]')][idx]);return sc;};   // v26: falsch = möglichst eine Antwort, deren Folge ein Tod ist
 const nextBtn=m=>[...m.c.querySelectorAll('button')].find(b=>/WEITER ZU (?:PHASE|FRAGE) \d|ZUM ENDERGEBNIS/.test(b.textContent));
 const champsIn=m=>{const out=new Set();[...m.c.querySelectorAll('img,image')].filter(e=>!e.closest('header')).forEach(e=>{const u=e.src||e.getAttribute('href')||'';const mm=/champion\/([A-Za-z]+)\.png/.exec(u);if(mm)out.add(mm[1].toLowerCase());});return out;};
 
@@ -117,15 +117,15 @@ for(let i=0;i<5;i++){
  champsIn(m).forEach(c=>{if(!lnorm.has(c))badImg.push('Phase '+(i+1)+': '+c)});
  const expectState=state;
  if(sc.mv2.state!==expectState||sc.mv2.phase!==i+1)foreign.push('Zustand/Phase falsch '+sc.mv2.phase+'/'+sc.mv2.state+' statt '+(i+1)+'/'+expectState);
- const ev=sc.mv2.ev[outcomes[i]?'ok':'bad'];   // tatsächlich gespielte Variante
  answer(m,outcomes[i]);
+ const ev=sc._chosen.ev;   // tatsächlich gespielte Antwort (v26: Ereignis hängt an der Antwort)
  st=api.applyEv(st,ev);state=api.nextState(state,outcomes[i]);
  const hud=m.c.querySelector('[data-hud="kda"]').textContent;
  if(hud!==`${st.k} / ${st.d} / ${st.a}`||m.c.querySelector('[data-hud="tk"]').textContent!==String(st.tk)||m.c.querySelector('[data-hud="ek"]').textContent!==String(st.ek)||m.c.querySelector('[data-hud="gold"]').textContent!==fmtG(st.gold))foreign.push('HUD Phase '+(i+1)+': '+hud);
- if(i===0){check('Phase 1 richtig: Banner passend zum Ereignis (Kill-Banner "Lux ⚔️ <Gegner> ELIMINIERT!" mit +300g bzw. "VORTEIL GESICHERT!")',(()=>{if(ev.kill){const b=m.c.querySelector('[data-banner="kill"]');return !!b&&b.textContent.includes('Lux ⚔️ '+L.red[2]+' ELIMINIERT!')&&b.textContent.includes('+300g')}return !!m.c.querySelector('[data-banner="good"]')&&!m.c.querySelector('[data-banner="kill"]')})());
+ if(i===0){check('Phase 1 richtig: Banner passend zum Ereignis (Kill-Banner "Lux ⚔️ <Gegner> ELIMINIERT!" mit +300g bzw. "VORTEIL GESICHERT!")',(()=>{if(ev.kill){const b=m.c.querySelector('[data-banner="kill"]');return !!b&&b.textContent.includes('Lux ⚔️ '+L.red[2]+' ELIMINIERT!')&&b.textContent.includes(fmtG(ev.gold))}return !!m.c.querySelector('[data-banner="good"]')&&!m.c.querySelector('[data-banner="kill"]')})());
   check('HUD sofort synchron mit dem Ereignis der gespielten Variante (Team, KDA, Gold)',m.c.querySelector('[data-hud="tk"]').textContent===String(st.tk)&&hud===`${st.k} / ${st.d} / ${st.a}`&&m.c.querySelector('[data-hud="gold"]').textContent===fmtG(st.gold));
   tickSec(4);check('Banner bleiben im Pop-up stehen, bis der Spieler selbst weiterklickt (kein Timer)',!!m.c.querySelector('[data-banners]'));}
- if(i===1)check('Phase 2 falsch: roter Flash und Banner "DU WURDEST ELIMINIERT!"',!!m.c.querySelector('[data-banner="death"]')&&m.c.querySelector('[data-banner="death"]').textContent==='DU WURDEST ELIMINIERT!'&&!!m.c.querySelector('.redflash'));
+ if(i===1)check('Phase 2 falsch: roter Flash und "DU WURDEST ELIMINIERT!" genau dann, wenn die Antwort einen Tod bedeutet',ev.death?(!!m.c.querySelector('[data-banner="death"]')&&m.c.querySelector('[data-banner="death"]').textContent==='DU WURDEST ELIMINIERT!'&&!!m.c.querySelector('.redflash')):!m.c.querySelector('[data-banner="death"]'));
  if(i===3)check('Phase 4 (Rückstand): Objective-Banner entspricht der Variante ('+(ev.obj||'keines')+')',ev.obj?(!!m.c.querySelector('[data-banner="obj"]')&&m.c.querySelector('[data-banner="obj"]').textContent===ev.obj):!m.c.querySelector('[data-banner="obj"]'));
  click(nextBtn(m));
 }
@@ -149,6 +149,6 @@ toPlan(m);click(planBtn(m,false));click($b(m.c,'Phase 1 starten'));
 let stl=api.MV2_START,stt='EVEN';for(let i=0;i<5;i++){const sc9=curMv(m);answer(m,false);stl=api.applyEv(stl,sc9.mv2.ev.bad);stt=api.nextState(stt,false);click(nextBtn(m));}
 const sl=saved();
 check('Niederlage 0/5: DEFEAT, LP weg, Herz weg, trotzdem +25 symbolische MP für Lux (Note D, v23)',m.txt().includes('DEFEAT')&&(sl.rank.step*100+sl.rank.lp)<1230&&sl.hearts===1&&sl.mastery.Lux.mp===25,JSON.stringify(sl.rank)+' h'+sl.hearts+' '+JSON.stringify(sl.mastery));
-check('Niederlage: Note D (0 von 5), Tode = 5, Spielstand Rückstand',m.c.querySelector('[data-grade]').getAttribute('data-grade')==='D'&&m.c.querySelector('[data-end="kda"]').textContent.split(' / ')[1]==='5');
+check('Niederlage: Note D (0 von 5), Tode höchstens 5 (nur Antworten, deren Folge ein Tod ist), Spielstand Rückstand',m.c.querySelector('[data-grade]').getAttribute('data-grade')==='D'&&+m.c.querySelector('[data-end="kda"]').textContent.split(' / ')[1]<=5);
 m.unmount();
 console.log(res.every(Boolean)?'\nALLE TESTS BESTANDEN':'\nTESTS FEHLGESCHLAGEN: '+res.filter(x=>!x).length);

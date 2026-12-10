@@ -47,7 +47,7 @@ const planBtn=(m,ok)=>{const c=planCorrect(m);return [...m.c.querySelectorAll('b
 
 const toPlan=m=>{const d=m.c.querySelector('[data-an="dmg"]');if(d){click(m.c.querySelector('[data-an="dmg"]'));click(m.c.querySelector('[data-an="style"]'));}click(m.c.querySelector('[data-to-plan]'));};
 
-function masteryFlow(root){const B=t=>[...root.querySelectorAll('button')].find(b=>b.textContent.includes(t));const a=B('Annehmen');if(!a)return;click(a);click(B('Bestätigen'));click(root.querySelector('[data-start-mastery]'));tickSec(3);}
+function masteryFlow(root){const B=t=>[...root.querySelectorAll('button')].find(b=>b.textContent.includes(t));const a=B('Annehmen');if(a){click(a);click(B('Bestätigen'));}const s=root.querySelector('[data-start-mastery]');if(!s)return;click(s);tickSec(3);}   // v26: Mastery startet ohne Ready Check und Champion-Wahl direkt im Ladebildschirm
 clock.setSystemTime(new Date('2026-10-12T10:00:00Z'));
 window.scrollTo=()=>{};window.HTMLElement.prototype.scrollIntoView=()=>{};api.Sound&&(api.Sound.play=()=>{});
 const SRC0=fs.readFileSync(process.argv[2],'utf8');const SB=SRC0.split('<script type="text/babel">')[1].split('</script>')[0];
@@ -87,7 +87,9 @@ for(const role of ROLES){LS.clear();const ms=runMatches(role,CHAMP[role],10);con
 check('10 aufeinanderfolgende Mastery-Matches desselben Champions (50 Runden) ziehen keine doppelte Szenario-ID, für alle fünf Rollen',allOk,info.join(' '));
 check('In jedem Match steht pro Phase genau eine Situation dieser Phase (Phase 1 bis 5 in dieser Reihenfolge)',(()=>{LS.clear();const picks=api.drawBankRun('Jax','Toplane');return picks.map(p=>p.phase).join()==='1,2,3,4,5'&&picks.every(p=>p.arch[0][1]===String(p.phase))})());
 // ===== 4) Zurücksetzen =====
-LS.clear();const ROLE='Toplane',CH='Jax';
+// v26: Backline-Situationen ("hinter der Frontline") kommen nur für Fernkampf-Klassen; Jax hat in der Toplane deshalb weniger Situationen
+check('Klassen-Filter: Jax (Toplane) bekommt keine Backline-Situation, Vayne (Marksman) alle',[1,2,3,4,5].every(ph=>api.bankPool('Toplane',ph).filter(a=>!api.fitsChamp(a[3],'Jax')).every(a=>!api.drawBankRun('Jax','Toplane').some(p=>p.arch[0]===a[0])))&&[1,2,3,4,5].every(ph=>api.bankPool('Toplane',ph).every(a=>api.fitsChamp(a[3],'Vayne'))));
+LS.clear();const ROLE='Toplane',CH='Vayne';
 runMatches(ROLE,CH,11);
 const sn=api.SeenBank.get(CH,ROLE);
 check('Nach 11 Matches sind alle 11 Situationen jeder Phase gesehen (seenScenarioIds voll)',[1,2,3,4,5].every(ph=>sn[ph]&&sn[ph].length===11&&new Set(sn[ph]).size===11),JSON.stringify([1,2,3,4,5].map(ph=>(sn[ph]||[]).length)));
@@ -112,7 +114,7 @@ const seed=(c,r)=>{LS.clear();LS.setItem('braingap.v2',JSON.stringify({rank:{ste
 const playMatch=(app,full,lab,answerRight,lang)=>{
   const bt=re=>[...app.c.querySelectorAll('button')].find(b=>re.test(b.textContent));
   click([...app.c.querySelectorAll('button')].find(b=>/Champion Mastery (Modus|Mode)/.test(b.textContent)&&!b.getAttribute('aria-label')));
-  click(bt(/Annehmen|Accept/));click(bt(new RegExp('(Bestätigen|Confirm): '+full)));
+  
   const opp=(app.c.querySelector('[data-matchup]').textContent.match(/(gegen|against|vs\.?)\s*(.+)$/)||[])[2];
   click(app.c.querySelector('[data-start-mastery]'));tickSec(4);
   const ids=[],ctxs=[];
