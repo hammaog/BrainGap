@@ -1,0 +1,6 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "installCommand": "echo \"Keine Installation: Vercel liefert die eingecheckten Dateien aus\"",
+  "buildCommand": "echo \"Kein Build: index.html, sw.js und assets/ sind schon gebaut (npm run release)\"",
+  "outputDirectory": "."
+}
