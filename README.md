@@ -12,6 +12,7 @@ Das Repo hat zwei Teile: das **Hauptverzeichnis** ist die fertige App, die ausge
 |---|---|
 | `index.html`, `sw.js`, `assets/` | gebaute App. **Nicht von Hand bearbeiten**, wird von `npm run release` erzeugt |
 | `manifest.json`, `icon-*.png`, `privacy.html` | statische Dateien, von Hand gepflegt |
+| `vercel.json` | sagt Vercel, dass es nichts installieren oder bauen soll, sondern das Hauptverzeichnis ausliefert |
 | `source/braingap-source.html` | **der Quelltext**: Stile, Wörterbuch DE→EN, Szenario-Bank und der ganze React-Code (JSX) in einer Datei |
 | `source/build/` | Build-Skript (esbuild + Tailwind), Service-Worker-Vorlage |
 | `source/tests/` | 59 Test-Suiten (jsdom, laufen ohne Browser) |
