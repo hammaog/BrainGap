@@ -47,7 +47,7 @@ const planBtn=(m,ok)=>{const c=planCorrect(m);return [...m.c.querySelectorAll('b
 
 const toPlan=m=>{const d=m.c.querySelector('[data-an="dmg"]');if(d){click(m.c.querySelector('[data-an="dmg"]'));click(m.c.querySelector('[data-an="style"]'));}click(m.c.querySelector('[data-to-plan]'));};
 
-function masteryFlow(root){const B=t=>[...root.querySelectorAll('button')].find(b=>b.textContent.includes(t));const a=B('Annehmen');if(!a)return;click(a);click(B('Bestätigen'));click(root.querySelector('[data-start-mastery]'));tickSec(3);}
+function masteryFlow(root){const B=t=>[...root.querySelectorAll('button')].find(b=>b.textContent.includes(t));const a=B('Annehmen');if(a){click(a);click(B('Bestätigen'));}const s=root.querySelector('[data-start-mastery]');if(!s)return;click(s);tickSec(3);}   // v26: Mastery startet ohne Ready Check und Champion-Wahl direkt im Ladebildschirm
 clock.setSystemTime(new Date('2026-10-12T10:00:00Z'));
 window.scrollTo=()=>{};window.HTMLElement.prototype.scrollIntoView=()=>{};
 const SRCX=fs.readFileSync(process.argv[2],'utf8');
@@ -100,7 +100,8 @@ let r=ui('lo_cu_top_freeze_behind',true);
 check('Falsche Antwort: Pop-up "BESTRAFT" mit Deine Wahl, Direkter Folge und Team-Schaden – und einem eingeklappten Button "💡 Warum ist die richtige Antwort richtig? ▼"',!!r.fb&&r.fb.getAttribute('data-feedback')==='bad'&&/Direkte Folge/.test(r.fb.textContent)&&r.fb.querySelector('[data-feedback-why="closed"]')&&/Warum ist die richtige Antwort richtig\? ▼/.test(r.fb.textContent)&&!r.fb.querySelector('#why-panel'));
 click(r.fb.querySelector('[data-feedback-why] button'));
 const wp0=r.fb.querySelector('#why-panel');const strip=el=>{const c=el.cloneNode(true);c.querySelectorAll('[data-gloss-note]').forEach(n=>n.remove());return c.textContent};const wp=wp0&&{textContent:strip(wp0)},corr=r.s.options.find(o=>o.lpChange>0);
-check('Klick klappt die Erklärung auf: "Richtig wäre gewesen: …" mit der richtigen Antwort und der vollen Erklärung (Warum + Merke)',!!wp&&wp.textContent.includes('Richtig wäre gewesen:')&&wp.textContent.includes(body(corr))&&wp.textContent.includes('Merke: Bist du schwächer')&&r.fb.querySelector('[data-feedback-why]').getAttribute('data-feedback-why')==='open'&&/Erklärung ausblenden/.test(r.fb.textContent));
+check('v26: "Besser wäre: …" mit der richtigen Antwort steht direkt in der Fehler-Karte',!!r.fb.querySelector('[data-better]')&&r.fb.querySelector('[data-better]').textContent.includes('Besser wäre:')&&r.fb.querySelector('[data-better]').textContent.includes(body(corr)));
+check('Klick klappt die Erklärung auf: die volle Erklärung der richtigen Antwort (Warum + Merke)',!!wp&&wp.textContent.includes('Merke: Bist du schwächer')&&r.fb.querySelector('[data-feedback-why]').getAttribute('data-feedback-why')==='open'&&/Erklärung ausblenden/.test(r.fb.textContent));
 click(r.fb.querySelector('[data-feedback-why] button'));
 check('Zweiter Klick klappt wieder zu',!r.fb.querySelector('#why-panel'));
 check('Der Button liegt im Pop-up, ohne es zu sprengen (Pop-up bleibt scrollbar, "Weiter" bleibt erreichbar)',!!r.fb.querySelector('[data-feedback-next]')&&/overflow-y-auto/.test(r.fb.firstElementChild.className));

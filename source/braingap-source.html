@@ -410,7 +410,7 @@ const hideProp = (o, k, v) => Object.defineProperty(o, k, { value: v, enumerable
 function locSc(sc) {
   if (LANG !== 'en' || !sc) return sc;
   if (sc._bank) { const v = bankRender(sc._bank.arch, sc._bank.ctx, 'en'); return { ...sc, context: v.context, coachHint: v.coachHint, options: v.options }; }
-  if (sc._rb) { const v = bankRender(sc._rb.arch, sc._rb.ctx, 'en'); return { ...sc, context: v.context, coachHint: v.coachHint, options: v.options }; }
+  if (sc._rb) { const v = bankRender(sc._rb.arch, sc._rb.ctx, 'en'); return { ...sc, context: v.context, coachHint: v.coachHint, options: v.options.map((o, i) => ({ ...o, ev: sc.options[i] && sc.options[i].ev })) }; }
   if (sc._tpl) {
     const tpl = sc._tpl, m = sc._m, f = t => fillSlots(trStr(t), m), pos = sc._pos;
     const arr = tpl.bad.map(b => ({ text: f(b[0]), chain: b[1].map(f) }));
@@ -6352,6 +6352,11 @@ const SAVED_AT_KEY = 'braingap.savedAt', SYNCED_AT_KEY = 'braingap.syncedAt';   
 const lsNum = k => { try { return Number(localStorage.getItem(k)) || 0; } catch (e) { return 0; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, String(v)); } catch (e) {} };
 const VIP_TEST_MODE = false;   // Testschalter ist geschlossen: VIP kommt nur noch vom Server (profiles.is_vip, vergeben per Zahlungs-Webhook). Der Client zeigt keinen Schalter, übernimmt kein vip aus Speicherständen und schreibt is_vip nicht mehr
+/* v26: Schalter für Funktionen, die bis zur Freigabe im Riot Developer Portal (Status "Approved" oder "Acknowledged") bzw. bis es echte
+   Freunde gibt, ausgeblendet bleiben. Wieder einschalten = Wert auf true setzen; der Code dahinter ist vollständig erhalten.
+   monetization: Werbespots, Hextech-Schild, Herz per Werbung, Supporter/VIP-Karte und VIP-Abzeichen.
+   social: simulierte Freunde, Freundschaftsanfragen, Freunde-Rangliste und der simulierte Spielerzähler. */
+const FEATURES = { monetization: false, social: false };
 const CLOUD_MISSING = new Set();   // optionale Spalten, die es in der Datenbank (noch) nicht gibt: save_data, is_vip
 const OPT_COLS = ['save_data', 'is_vip', 'ranked_played', 'ranked_wins', 'ranked_losses', 'placement_played', 'placement_wins', 'lang'];
 const missingCol = err => { const t = `${(err && err.message) || ''} ${(err && err.details) || ''}`; return OPT_COLS.find(c => !CLOUD_MISSING.has(c) && t.includes(c)) || null; };
@@ -6476,11 +6481,11 @@ function scoreRun(correct, n, mmr, rank, opt = {}) {
   const win = ratio >= need;
   let kind, lp;
   if (win) {   // LP nach Note: S+ 24 bis 26, S 20 bis 22, A 17 bis 19, B 12 bis 15 (die MMR-Lücke wählt innerhalb der Spanne)
-    kind = ratio >= 1 ? 'Dominanter Sieg' : 'Knapper Arbeitssieg';
+    kind = ratio >= 1 ? 'Dominanter Sieg' : ratio >= 0.8 ? 'Klarer Sieg' : 'Knapper Sieg';   // Endtext aus derselben Quote wie Note und LP
     lp = grade === 'S+' ? 24 + Math.round(t * 2) : grade === 'S' ? 20 + Math.round(t * 2) : grade === 'A' ? 17 + Math.round(t * 2) : 12 + Math.round(t * 3);
   } else if (ratio >= 0.6) { kind = 'Knappe Niederlage'; lp = grade === 'A' ? -10 : -12; }   // starke persönliche Note trotz Niederlage dämpft den Verlust
   else if (ratio >= 0.4) { kind = 'Knappe Niederlage'; lp = -14; }
-  else { kind = 'Stomp-Niederlage'; lp = -(20 + Math.round((1 - t) * 4)); }
+  else { kind = ratio > 0 ? 'Deutliche Niederlage' : 'Stomp-Niederlage'; lp = -(20 + Math.round((1 - t) * 4)); }
   return { win, kind, lp, mmrDelta: Math.round(lp * 0.8), grade };
 }
 const STREAK_BONUS = 3;   // Bonus-MMR pro Sieg ab einer 3er-Serie
@@ -7040,10 +7045,9 @@ function ModeInfo({ mode, onClose }) {
   );
 }
 
-function Dashboard({ rank, placement, hearts, profile, mastery, xp, quests, friends, shieldUntil, isVip, onDaily, onRanked, onPractice, onMastery, onNoHearts, onInfo, onHeartAd, onShieldAd, onIcon, onReset }) {
+function Dashboard({ rank, placement, hearts, profile, mastery, xp, quests, friends, shieldUntil, isVip, onDaily, onRanked, onPractice, onMastery, onNoHearts, onInfo, onHeartAd, onShieldAd, onIcon }) {
   const locked = hearts < 1;   // ohne Herzen sind Daily und Ranked gesperrt, Mastery vergibt nur MP und braucht kein Herz
   const { mp: mpNow, level: lvNow } = masteryOf(mastery, profile.champion);
-  const [confirm, setConfirm] = useState(false);
   const [missionsOpen, setMissionsOpen] = useState(false);   // Tägliche Missionen als Pop-up
   const unr = !!(placement && !placement.done);   // Unranked: Platzierungsspiele laufen
   const tier = unr ? 'Unranked' : tierOf(rank.step), cls = RANK_ICON[tier].cls;   // eine Farbquelle für Emblem, Text, Rahmen und Balken
@@ -7080,15 +7084,15 @@ function Dashboard({ rank, placement, hearts, profile, mastery, xp, quests, frie
         )}
       </div>
 
-      <FriendsOnline friends={friends} />
+      {FEATURES.social && <FriendsOnline friends={friends} />}
       <MissionsTile quests={quests} onOpen={() => setMissionsOpen(true)} />
-      {!isVip && <ShieldCard shieldUntil={shieldUntil} onWatch={onShieldAd} />}
+      {FEATURES.monetization && !isVip && <ShieldCard shieldUntil={shieldUntil} onWatch={onShieldAd} />}
 
       {locked && (
         <div role="status" className="flex items-center gap-2 rounded-lg border border-red-500/50 bg-red-500/10 px-3 py-2 text-sm text-red-300">
           <Icon n="heart" size={16} /> Keine Herzen mehr.
           <button onClick={onNoHearts} className="underline font-semibold tap-inline">Recovery Drill</button>
-          {!isVip && <button onClick={onHeartAd} className="underline font-semibold tap-inline">Herz per Werbung</button>}
+          {FEATURES.monetization && !isVip && <button onClick={onHeartAd} className="underline font-semibold tap-inline">Herz per Werbung</button>}
         </div>
       )}
       <div className="grid grid-cols-2 gap-2">
@@ -7125,9 +7129,6 @@ function Dashboard({ rank, placement, hearts, profile, mastery, xp, quests, frie
 
       <Divider />
       <TipCard />
-
-      <button onClick={() => { if (confirm) { onReset(); setConfirm(false); } else setConfirm(true); }}
-        className="min-h-[44px] self-center text-xs text-slate-400 underline pb-1">{confirm ? 'Wirklich zurücksetzen? Nochmal tippen' : 'Fortschritt zurücksetzen'}</button>
       {missionsOpen && <MissionsModal quests={quests} onClose={() => setMissionsOpen(false)} />}
     </div>
   );
@@ -7166,7 +7167,7 @@ function PracticeSetup({ onStart, onClose }) {
           {count ? `${count} ${count === 1 ? 'Szenario passt' : 'Szenarien passen'}` : 'Kein Szenario für diese Kombination. Ändere einen Filter.'}
         </div>
         <button disabled={!count} onClick={() => onStart({ role, difficulty })}
-          className="py-3 rounded-xl font-serif font-extrabold text-[#010A13] disabled:opacity-40" style={{ background: 'linear-gradient(#7ee8df,#0AC8B9)' }}>Start Practice</button>
+          className="py-3 rounded-xl font-serif font-extrabold text-[#010A13] disabled:opacity-40" style={{ background: 'linear-gradient(#7ee8df,#0AC8B9)' }}>Übung starten</button>
       </div>
     </div>
   );
@@ -7311,7 +7312,7 @@ function Scenario({ scenario: scenarioRaw, practice, tag, momentum, timeCap, for
   const cc = record.c + (ok ? 1 : 0), nn = record.c + record.w + 1, lead = cc - (nn - cc);
   const st = pick ? ((format === 'match' || format === 'tree') ? standing(lead, ok, stage) : { good: ok, text: `Zwischenstand: ${cc} von ${nn} richtig` }) : null;
   const nextLabel = stage + 1 >= stages ? 'ZUM ENDERGEBNIS ➔' : (format === 'match' || format === 'tree' || format === 'mv2') ? `WEITER ZU PHASE ${stage + 2} ➔` : `WEITER ZU FRAGE ${stage + 2} ➔`;
-  const mvEv = pick && scenario.mv2 ? scenario.mv2.ev[ok ? 'ok' : 'bad'] : null;   // Spielereignis dieser Entscheidung (Kills, Tod, Gold, Objective)
+  const mvEv = pick && scenario.mv2 ? mv2Ev(scenario, pick.opt, ok) : null;   // Spielereignis dieser Entscheidung (Kills, Tod, Gold, Objective)
   const hudStats = hud ? (mvEv ? applyEv(hud.stats, mvEv) : hud.stats) : null;
   const hudState = hud ? (pick ? nextState(hud.state, ok) : hud.state) : null;
   const hudTowers = hud ? (pick ? applyTowers(hud.towers, mvEv, ok, scenario.role, scenario.mv2 ? scenario.mv2.phase : 0) : hud.towers) : null;   // Turmstand sofort nach der Entscheidung
@@ -7329,7 +7330,7 @@ function Scenario({ scenario: scenarioRaw, practice, tag, momentum, timeCap, for
             <span className="tabular-nums leading-none">{scenario.gameTime}</span>
             <span className="text-[#C89B3C]" aria-hidden="true">•</span>
             {practice && <Icon n="target" size={16} className="shrink-0 text-[#0AC8B9]" />}
-            <span className="min-w-0 truncate text-sm font-bold leading-none">{tag}</span>
+            <span className="min-w-0 text-sm font-bold leading-tight [overflow-wrap:anywhere]" data-scenario-tag="true">{tag}</span>
           </div>
           <button type="button" onClick={() => openGloss('all')} aria-label="Taktik-Glossar" title="Taktik-Glossar" data-glossary-open="true"
             className="ml-auto flex h-[44px] w-[44px] min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-lg border border-[#0AC8B9]/70 text-base text-[#0AC8B9] transition hover:bg-[#0AC8B9]/15 active:scale-95"><Icon n="book" size={21} /></button>
@@ -7657,34 +7658,43 @@ function buildScoreboard({ win, lineup, role, name, k, d, a, ratio, minutes, hin
   k = Math.max(0, k | 0); d = Math.max(0, d | 0); a = Math.max(0, a | 0);
   const Kw = 14 + Math.floor(rnd() * 17), Kl = Math.max(4, Math.round(Kw * (0.4 + rnd() * 0.35)));
   let Kb = win ? Kw : Kl, Kr = win ? Kl : Kw;
-  Kb = Math.max(Kb, k + a + 3, hint.tk || 0); Kr = Math.max(Kr, d + 3, hint.ek || 0);
-  if (win && Kb <= Kr) Kb = Kr + 2 + Math.floor(rnd() * 4);
-  if (!win && Kr <= Kb) Kr = Kb + 2 + Math.floor(rnd() * 4);
+  if (hint.exact) { Kb = Math.max(hint.tk || 0, k + a); Kr = Math.max(hint.ek || 0, d); }   // Ranked Match: genau der Stand aus dem Match-HUD
+  else {
+    Kb = Math.max(Kb, k + a + 3, hint.tk || 0); Kr = Math.max(Kr, d + 3, hint.ek || 0);
+    if (win && Kb <= Kr) Kb = Kr + 2 + Math.floor(rnd() * 4);
+    if (!win && Kr <= Kb) Kr = Kb + 2 + Math.floor(rnd() * 4);
+  }
   const wk = R.map(r => SB_ROLE[r].k), wd = R.map(r => SB_ROLE[r].d), wa = R.map(r => SB_ROLE[r].a);
   const killsB = sbSplit(Kb, wk, p, k, rnd), killsR = sbSplit(Kr, wk, -1, 0, rnd);
   const deathsB = sbSplit(Kr, wd, p, d, rnd), deathsR = sbSplit(Kb, wd, -1, 0, rnd);
   const asTeam = (K, kills, fixedIdx, fixedVal) => { const tot = Math.max(Math.round(K * (1.5 + rnd() * 0.5)), fixedVal + 4); return sbSplit(tot, wa, fixedIdx, fixedVal, rnd, kills.map(x => K - x)); };
   const assistsB = asTeam(Kb, killsB, p, a), assistsR = asTeam(Kr, killsR, -1, 0);
-  const pool = SB_NAMES.filter(n => n.toLowerCase() !== String(name).toLowerCase()), names = [];
-  while (names.length < 9) { const n = pool[Math.floor(rnd() * pool.length)]; if (!names.includes(n)) names.push(n); }
-  let ni = 0;
+  const names = lineupNames(lineup, name);   // dieselben Namen wie im Ladebildschirm
   const team = (isBlue, kills, deaths, assists) => R.map((r, i) => {
     const me = isBlue && i === p, S = SB_ROLE[r], good = isBlue === win;
     const csMul = me ? 0.8 + 0.4 * ratio : 0.88 + 0.24 * rnd(), cs = Math.max(0, Math.round(S.cs * minutes * csMul * (good ? 1.04 : 0.95)));
     const level = Math.max(9, Math.min(18, Math.round(4.5 + minutes * 0.4 - (r === 'Support' ? 1.2 : 0) + (kills[i] + 0.4 * assists[i]) * 0.04 + (rnd() - 0.5) * 2.2)));
     const gold = Math.round((500 + 20.5 * cs + 300 * kills[i] + 125 * assists[i] + minutes * 105) / 10) * 10;
     const dmg = Math.round(S.dmg * minutes * (0.7 + rnd() * 0.6) * (me ? 0.85 + 0.3 * ratio : 1) * (0.75 + 0.05 * (kills[i] + 0.4 * assists[i])));
-    return { role: r, champion: (isBlue ? lineup.blue : lineup.red)[r], name: me ? name : names[ni++], me, level, k: kills[i], d: deaths[i], a: assists[i], cs, gold, dmg };
+    return { role: r, champion: (isBlue ? lineup.blue : lineup.red)[r], name: me ? name : (isBlue ? names.blue : names.red)[r], me, level, k: kills[i], d: deaths[i], a: assists[i], cs, gold, dmg };
   });
   const blue = team(true, killsB, deathsB, assistsB), red = team(false, killsR, deathsR, assistsR);
+  if (hint.exact && Number.isFinite(hint.gold)) {   // Gold-Vorsprung im Scoreboard = Gold-Vorsprung im Match-HUD
+    const delta = hint.gold - (blue.reduce((t, x) => t + x.gold, 0) - red.reduce((t, x) => t + x.gold, 0)), per = Math.round(delta / 20 / 10) * 10;
+    blue.forEach(x => { x.gold = Math.max(500, x.gold + per); }); red.forEach(x => { x.gold = Math.max(500, x.gold - per); });
+  }
   const maxDmg = Math.max(...blue.concat(red).map(x => x.dmg));
   const score = x => 3 * x.k + 1.4 * x.a - 2.2 * x.d + 7 * (x.dmg / maxDmg) + 2 * (x.cs / (minutes * 9));
   const best = arr => arr.reduce((b, x) => (score(x) > score(b) ? x : b), arr[0]);
   best(win ? blue : red).badge = 'MVP';   // MVP: bester Spieler des Siegerteams
   best(win ? red : blue).badge = 'ACE';   // ACE: bester Spieler des Verliererteams
-  const towersW = Math.min(11, Math.max(6 + Math.floor(rnd() * 6), (win ? hint.tb : hint.tr) || 0));
-  const towersL = Math.min(towersW - 1, Math.max(Math.floor(rnd() * (Math.min(5, towersW - 3) + 1)), (win ? hint.tr : hint.tb) || 0));
-  const dragW = 2 + Math.floor(rnd() * 3), dragL = Math.floor(rnd() * 3), baronW = Math.floor(rnd() * 3), baronL = baronW === 2 ? 0 : Math.floor(rnd() * 2);
+  let towersW = Math.min(11, Math.max(6 + Math.floor(rnd() * 6), (win ? hint.tb : hint.tr) || 0));
+  let towersL = Math.min(towersW - 1, Math.max(Math.floor(rnd() * (Math.min(5, towersW - 3) + 1)), (win ? hint.tr : hint.tb) || 0));
+  let dragW = 2 + Math.floor(rnd() * 3), dragL = Math.floor(rnd() * 3), baronW = Math.floor(rnd() * 3), baronL = baronW === 2 ? 0 : Math.floor(rnd() * 2);
+  if (hint.exact) {   // Türme, Drachen und Baron aus dem Match; der Sieger braucht für den Nexus mindestens eine Lane (3) und die 2 Nexus-Türme
+    towersW = Math.min(11, Math.max(5, (win ? hint.tb : hint.tr) || 0)); towersL = Math.min(towersW, (win ? hint.tr : hint.tb) || 0);
+    dragW = (win ? hint.dB : hint.dR) || 0; dragL = (win ? hint.dR : hint.dB) || 0; baronW = (win ? hint.bB : hint.bR) || 0; baronL = (win ? hint.bR : hint.bB) || 0;
+  }
   const sum = (arr, f) => arr.reduce((t, x) => t + x[f], 0);
   const mm = Math.floor(minutes), ss = Math.floor((minutes - mm) * 60);
   const mkTeam = (players, tw, dr, ba) => ({ players, kills: sum(players, 'k'), deaths: sum(players, 'd'), assists: sum(players, 'a'), gold: sum(players, 'gold'), dmg: sum(players, 'dmg'), towers: tw, dragons: dr, barons: ba });
@@ -7696,7 +7706,12 @@ function sbFromRun(result, log, ctx) {
   const role = ROLES_ORDER.includes(mv && mv.lineup && mv.lineup.role ? mv.lineup.role : ctx.role) ? (mv && mv.lineup && mv.lineup.role ? mv.lineup.role : ctx.role) : 'Toplane';
   const me = mv && mv.lineup ? mv.lineup.me : champLabel(ctx.champion || 'Jax');
   let k, d, a, lineup, hint = {};
-  if (mv) { k = mv.stats.k; d = mv.stats.d; a = mv.stats.a; lineup = mv.lineup; hint = { tk: mv.stats.tk, ek: mv.stats.ek, tb: mv.towers ? mv.towers.red.length : 0, tr: mv.towers ? mv.towers.blue.length : 0 }; }
+  if (mv) {
+    k = mv.stats.k; d = mv.stats.d; a = mv.stats.a; lineup = mv.lineup;
+    const tr = mv.trail || [], cnt = (re, ok) => tr.filter(t => t.ok === ok && re.test(ok ? t.obj : t.about || '')).length;
+    hint = { exact: true, tk: mv.stats.tk, ek: mv.stats.ek, gold: mv.stats.gold, tb: mv.towers ? mv.towers.red.length : 0, tr: mv.towers ? mv.towers.blue.length : 0,
+      dB: cnt(/DRACHE|ELDER/, true), dR: cnt(/DRACHE|ELDER/, false), bB: cnt(/BARON/, true), bR: cnt(/BARON/, false) };
+  }
   else { k = Math.round(c * 0.8); a = Math.round(c * 1.2); d = n - c; lineup = simpleLineup(me, role, mulberry32(hashStr(ctx.seed + 'lineup'))); }
   const endMin = Math.max(0, ...(log || []).map(l => { const m = /\((\d+):(\d+)\)/.exec(l.title || ''); return m ? +m[1] + +m[2] / 60 : 0; }));
   const minutes = Math.min(44, Math.max(18, endMin + 2 + mulberry32(hashStr(ctx.seed + 'time'))() * 4.5));
@@ -7925,7 +7940,7 @@ function NoHearts({ onDrill, onShop, onClose, isVip }) {
         </div>
         <div className="text-sm text-slate-300">Daily und Ranked brauchen mindestens ein Herz, denn Niederlagen und Abbrüche kosten eines. Der Champion Mastery Modus ist kostenlos und ohne Herzen spielbar. Löse im Recovery Drill zwei kurze Fragen richtig und du bekommst sofort 1 Herz zurück.</div>
         <button onClick={onDrill} className="rounded-xl bg-[#C89B3C] py-3 font-serif font-extrabold text-[#010A13] shadow-[0_0_14px_rgba(200,155,60,.45)]">Recovery Drill absolvieren</button>
-        {!isVip && <button onClick={onShop} className="min-h-[44px] rounded-xl border border-[#0AC8B9]/60 py-2.5 text-sm font-semibold text-[#0AC8B9]">Stattdessen Werbung ansehen</button>}
+        {FEATURES.monetization && !isVip && <button onClick={onShop} className="min-h-[44px] rounded-xl border border-[#0AC8B9]/60 py-2.5 text-sm font-semibold text-[#0AC8B9]">Stattdessen Werbung ansehen</button>}
       </div>
     </div>
   );
@@ -8225,7 +8240,6 @@ function Onboarding({ onDone, onAuth }) {
       <button type="button" onClick={handleCreateAccount}
         className="hx-shine hx-press mt-1 rounded-xl bg-gradient-to-b from-[#E0B552] to-[#C89B3C] py-3 font-serif font-extrabold text-[#010A13] shadow-[0_0_14px_rgba(200,155,60,.45)] active:scale-[.98]">Account erstellen</button>
       {onAuth && <button type="button" onClick={onAuth} data-onboarding-login="true" className="min-h-[44px] rounded-xl border border-[#C89B3C]/60 py-2.5 text-sm font-bold text-[#C89B3C] transition hover:border-[#0AC8B9]">☁️ Schon einen Account? Einloggen</button>}
-      <button type="button" onClick={resetAllData} className="min-h-[44px] self-center text-xs text-slate-400 underline hover:text-slate-300">Daten zurücksetzen &amp; neu starten</button>
     </div>
   );
 }
@@ -8880,9 +8894,10 @@ function LegalModal({ kind, onClose }) {
     </div>
   );
 }
-function Profile({ profile, rank, mastery, friends, requests, history, xp, shieldUntil, onChange, onAddFriend, onRemoveFriend, onAccept, onDecline, onLogout, onIcon, onShieldAd, cloud, onAuth, onCloudLogout, onCloudRetry, isVip, onToggleVip, ranked, placement }) {
+function Profile({ profile, rank, mastery, friends, requests, history, xp, shieldUntil, onChange, onAddFriend, onRemoveFriend, onAccept, onDecline, onLogout, onIcon, onShieldAd, cloud, onAuth, onCloudLogout, onCloudRetry, isVip, onToggleVip, ranked, placement, onReset }) {
   const [tab, setTab] = useState('me');
   const [confirm, setConfirm] = useState(false);
+  const [resetAsk, setResetAsk] = useState(false);   // Fortschritt zurücksetzen (v26: aus dem Home-Screen hierher verschoben)
   const [legal, setLegal] = useState(null);   // 'imprint' | 'privacy'
   const unr = !!(placement && !placement.done);
   const tier = unr ? 'Unranked' : tierOf(rank.step);
@@ -8921,8 +8936,8 @@ function Profile({ profile, rank, mastery, friends, requests, history, xp, shiel
         </div>
         <StatusNote profile={profile} onChange={onChange} />
       </div>
-      <TabBar tabs={[['me', 'Profil'], ['friends', `Freunde (${friends.length})`], ['gloss', '📖 Taktik-Glossar'],
-        ['requests', <span className="inline-flex items-center justify-center gap-1.5">Anfragen{requests.length > 0 && <span className="rounded-full bg-red-500 px-1.5 text-xs font-bold leading-4 text-white" aria-label={`${requests.length} offene Anfragen`}>{requests.length}</span>}</span>]]}
+      <TabBar tabs={FEATURES.social ? [['me', 'Profil'], ['friends', `Freunde (${friends.length})`], ['gloss', '📖 Taktik-Glossar'],
+        ['requests', <span className="inline-flex items-center justify-center gap-1.5">Anfragen{requests.length > 0 && <span className="rounded-full bg-red-500 px-1.5 text-xs font-bold leading-4 text-white" aria-label={`${requests.length} offene Anfragen`}>{requests.length}</span>}</span>]] : [['me', 'Profil'], ['gloss', '📖 Taktik-Glossar']]}
         value={tab} onChange={setTab} />
       {tab === 'gloss' ? (
         <GlossaryTab />
@@ -8938,7 +8953,7 @@ function Profile({ profile, rank, mastery, friends, requests, history, xp, shiel
           <MasteryShowcase mastery={mastery} />
           <RankedStatsCard ranked={ranked} />
           {/* 4) VIP / Supporter: Conversion-Spot direkt über der Historie */}
-          <SupporterCard isVip={!!isVip} onToggleVip={onToggleVip} />
+          {FEATURES.monetization && <SupporterCard isVip={!!isVip} onToggleVip={onToggleVip} />}
           {/* 5) Match-Historie: 2 Spiele + Aufklappen */}
           <RunHistory history={history} />
           {/* 6) Einstellungen */}
@@ -8948,7 +8963,7 @@ function Profile({ profile, rank, mastery, friends, requests, history, xp, shiel
             <div className="flex items-center justify-between gap-3" data-settings-lang="true"><span className="text-sm font-semibold">Sprache / Language</span><LangToggle /></div>
             <HapticsToggle />
             <CloudCard cloud={cloud || { user: null, status: 'off' }} available={!!sb} onLogin={onAuth} onLogout={onCloudLogout} onRetry={onCloudRetry} />
-            {!isVip && <ShieldCard shieldUntil={shieldUntil} onWatch={onShieldAd} />}
+            {FEATURES.monetization && !isVip && <ShieldCard shieldUntil={shieldUntil} onWatch={onShieldAd} />}
             <div>
               <label htmlFor="pname" className="mb-1.5 block text-sm font-semibold">Account-Name</label>
               <input id="pname" value={profile.name} maxLength={16} onChange={e => onChange({ name: e.target.value })}
@@ -8956,6 +8971,8 @@ function Profile({ profile, rank, mastery, friends, requests, history, xp, shiel
             </div>
             <button onClick={() => { if (confirm) onLogout(); else setConfirm(true); }}
               className="min-h-[44px] self-center pb-1 text-xs text-slate-400 underline">{confirm ? 'Wirklich abmelden und Profil löschen? Nochmal tippen' : 'Abmelden und Profil löschen'}</button>
+            {onReset && <button type="button" data-reset-progress="true" onClick={() => { if (resetAsk) { onReset(); setResetAsk(false); } else setResetAsk(true); }}
+              className="min-h-[44px] self-center pb-1 text-xs text-slate-400 underline">{resetAsk ? 'Wirklich zurücksetzen? Nochmal tippen' : 'Fortschritt zurücksetzen'}</button>}
           </div>
           {/* 7) Rechtliches & Datenschutz */}
           <Divider />
@@ -9082,7 +9099,11 @@ function LiveBoard({ remote, profile, rank, placement, cloud, onAuth, onRefresh,
   // Unranked-Spieler stehen hinter allen Eingestuften, untereinander nach Siegen in den Platzierungsspielen
   const real = [...remote.rows].map(r => (r.id === meId && unr ? { ...r, unranked: true, placement } : r)).sort((a, b) => ((a.unranked ? 1 : 0) - (b.unranked ? 1 : 0)) || (a.unranked ? ((b.placement ? b.placement.wins : 0) - (a.placement ? a.placement.wins : 0)) : 0));
   const fill = real.length < 5 ? buildLeaderboard(rank, profile.name).filter(r => !r.me).slice(0, 20 - real.length) : [];
-  const meIdx = real.findIndex(r => r.id === meId);
+  const sampleBase = (unr ? 0 : rank.step) * 100;
+  const rows = [...real.filter(r => !r.unranked), ...fill.map(f => ({ ...f, sample: true, points: sampleBase + f.lp }))]
+    .sort((a, b) => (b.points - a.points) || ((a.sample ? 1 : 0) - (b.sample ? 1 : 0)))
+    .concat(real.filter(r => r.unranked));   // v26: Beispielspieler stehen nach Punkten zwischen den echten Spielern, nicht pauschal darunter
+  const meIdx = rows.findIndex(r => !r.sample && r.id === meId);
   const podium = ['text-yellow-400', 'text-slate-300', 'text-amber-700'];
   const Pos = ({ n }) => <div className={`w-7 text-center font-extrabold tabular-nums ${n <= 3 ? podium[n - 1] : 'text-slate-400'}`}>{n}</div>;
   const box = 'rounded-lg border border-[#C89B3C]/40 hx-card px-3 py-2 text-sm text-gray-300 mb-1';
@@ -9096,10 +9117,18 @@ function LiveBoard({ remote, profile, rank, placement, cloud, onAuth, onRefresh,
         {remote.status === 'loading' ? 'Lade Rangliste …'
           : !cloud.user ? <>Als Gast erscheinst du nicht in der Rangliste. <button type="button" onClick={onAuth} className="font-bold text-[#C89B3C] underline tap-inline">Einloggen</button>, um mitzuspielen.</>
           : unr ? <>Du bist Unranked ({placement.played}/{PLACEMENT_GAMES}). Schließe deine Platzierungsspiele ab, um einen Rang zu bekommen.</>
-          : meIdx >= 0 ? <>Dein Platz: <span className="font-bold text-white">{meIdx + 1}</span> von {real.length}.</>
+          : meIdx >= 0 ? <>Dein Platz: <span className="font-bold text-white">{meIdx + 1}</span> von {rows.length}.</>
           : 'Du bist noch nicht in den Top 20. Spiele weiter, bis dein Rang hier erscheint.'}
       </div>
-      {real.map((r, i) => {
+      {fill.length > 0 && <div className="mb-1 text-center text-xs text-slate-400" data-fill-note="true">{real.length === 0 ? 'Noch keine registrierten Spieler.' : 'Noch wenig registrierte Spieler.'} Beispielspieler füllen die Liste auf.</div>}
+      {rows.map((r, i) => {
+        if (r.sample) return (
+        <div key={'f' + r.name} data-fill-row="true" {...act(() => onInspect({ name: r.name, icon: simIcon(r.name), vip: false, tier: rankName(rank.step), lp: r.lp, stats: simRanked(r.name), sample: true }))} className="cursor-pointer flex items-center gap-3 rounded-lg border bg-[var(--panel)] border-[var(--line)] px-3 py-2 opacity-50">
+          <Pos n={i + 1} />
+          <div className="min-w-0 flex-1 truncate font-semibold">{r.name}</div>
+          <div className="font-bold tabular-nums">{r.lp} LP</div>
+        </div>
+        );
         const me = r.id === meId;
         return (
           <div key={r.id || i} data-live-row="true" {...act(() => onInspect({ name: r.name, icon: r.icon, vip: r.vip || (me && isVip), tier: r.unranked ? 'Unranked' : (me ? rankName(rank.step) : r.tier), lp: me ? rank.lp : r.points % 100, unranked: !!r.unranked, placement: r.unranked ? r.placement : null, level: r.level, stats: me ? ranked : r.ranked, me }))} className={`cursor-pointer flex items-center gap-3 rounded-lg border px-3 py-2 ${me ? 'border-2 border-[#C89B3C] bg-[#1A2A48] shadow-[0_0_14px_rgba(200,155,60,.35)]' : 'bg-[var(--panel)] border-[var(--line)]'}`}>
@@ -9113,14 +9142,6 @@ function LiveBoard({ remote, profile, rank, placement, cloud, onAuth, onRefresh,
           </div>
         );
       })}
-      {fill.length > 0 && <div className="mt-1 text-center text-xs text-slate-400" data-fill-note="true">{real.length === 0 ? 'Noch keine registrierten Spieler.' : 'Noch wenig registrierte Spieler.'} Beispielspieler füllen die Liste auf.</div>}
-      {fill.map((r, i) => (
-        <div key={'f' + r.pos} data-fill-row="true" {...act(() => onInspect({ name: r.name, icon: simIcon(r.name), vip: false, tier: rankName(rank.step), lp: r.lp, stats: simRanked(r.name), sample: true }))} className="cursor-pointer flex items-center gap-3 rounded-lg border bg-[var(--panel)] border-[var(--line)] px-3 py-2 opacity-50">
-          <Pos n={real.length + i + 1} />
-          <div className="min-w-0 flex-1 truncate font-semibold">{r.name}</div>
-          <div className="font-bold tabular-nums">{r.lp} LP</div>
-        </div>
-      ))}
     </div>
   );
 }
@@ -9160,8 +9181,8 @@ function Leaderboard({ rank, placement, profile, friends, cloud, onAuth, isVip, 
 
   return (
     <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-1.5">
-      {!(sb && remote.status === 'ok') && <PlayerCount />}   {/* simulierter Zähler nur im Gast-/Offline-Modus; die Live-Liste zeigt echte Spieler */}
-      <div className="my-1"><TabBar tabs={[['global', 'Global'], ['friends', 'Freunde']]} value={tab} onChange={setTab} /></div>
+      {FEATURES.social && !(sb && remote.status === 'ok') && <PlayerCount />}   {/* simulierter Zähler nur im Gast-/Offline-Modus; die Live-Liste zeigt echte Spieler */}
+      {FEATURES.social && <div className="my-1"><TabBar tabs={[['global', 'Global'], ['friends', 'Freunde']]} value={tab} onChange={setTab} /></div>}
 
       {tab === 'global' && sb && remote.status !== 'error' && remote.status !== 'off' ? (
         <LiveBoard remote={remote} profile={profile} rank={rank} cloud={cloud || { user: null }} onAuth={onAuth} onRefresh={() => setTick(n => n + 1)} isVip={isVip} ranked={ranked} onInspect={setInspect} placement={placement} />
@@ -9599,7 +9620,7 @@ const MV2 = {
 /* ---- Zusatz-Varianten: pro Phase und Spielzustand 3 inhaltlich verschiedene Szenarien (Basis + 2) ---- */
 const MK = (key, ...a) => ({ ...MT(...a), key });
 const EVR = { ok: { gold: 250 }, bad: { ek: 1, d: 1, gold: -300, death: true } };                                              // Recall/Tempo statt Kill
-const EVS = { ok: { tk: 1, a: 1, gold: 200, obj: 'SCUTTLE CRAB GESICHERT!' }, bad: { ek: 1, d: 1, gold: -300, death: true } };
+const EVS = { ok: { gold: 200, obj: 'SCUTTLE CRAB GESICHERT!' }, bad: { ek: 1, d: 1, gold: -300, death: true } };   // Scuttle ist ein Objective, kein Kill
 const K1 = { ok: { tk: 1, k: 1, gold: 400, kill: true }, bad: { ek: 1, d: 1, gold: -500, death: true } };
 const MV2X = {
   1: {
@@ -10049,6 +10070,40 @@ function matchEpilog(mv2, win) {
 const nextState = (s, ok) => (ok ? (s === 'BEHIND' ? 'EVEN' : 'AHEAD') : (s === 'AHEAD' ? 'EVEN' : 'BEHIND'));
 const applyEv = (st, ev) => ({ tk: st.tk + (ev.tk || 0), ek: st.ek + (ev.ek || 0), k: st.k + (ev.k || 0), d: st.d + (ev.d || 0), a: st.a + (ev.a || 0), gold: st.gold + (ev.gold || 0) });
 const MV2_START = { tk: 0, ek: 0, k: 0, d: 0, a: 0, gold: 0 };
+/* ---------- Spielereignisse aus einer Quelle (v26) ----------
+   Ein Ereignis ist in sich stimmig: eigener Kill oder Assist zählt immer auch als Team-Kill, ein eigener Tod immer als Gegner-Kill.
+   "Eliminiert" gibt es nur, wenn die Folge der gewählten Antwort wirklich vom eigenen Tod spricht; sonst kostet ein Fehler Gold (und
+   ggf. einen Mitspieler), aber kein Leben. Die Ereignisse hängen pro Antwort am Szenario (opt.ev), HUD, Pop-up, Endstand und Scoreboard
+   lesen alle dieselben Werte. */
+const OWN_DEATH_RE = /\b(du stirbst|stirbst|tötet dich|töten dich|fängt dich|fangen dich|erwischt dich|erwischen dich|pickt dich|stellt dich|wirst (du )?(gefangen|getötet|gepickt|erwischt|gestellt)|ihr werdet [a-zäöü ]{0,20}gefangen|First Blood)\b/i;
+const TEAM_LOSS_RE = /verliert eine Person|stirbt im Fog|stirbt zuerst|einen Pick|bekommt einen Kill|verliert den Teamfight|verliert den Kampf|in Unterzahl/i;
+function normEv(ev) {
+  const e = { ...(ev || {}) };
+  e.tk = Math.max(e.tk || 0, (e.k || 0) + (e.a || 0));   // ein eigener Kill oder Assist ist immer auch ein Team-Kill
+  e.ek = Math.max(e.ek || 0, e.d || 0);
+  return e;
+}
+function badEvFor(base, chainText) {
+  const b = base || {}, gold = Math.min(-100, b.gold || -300);
+  if (OWN_DEATH_RE.test(chainText || '')) return normEv({ ...b, d: Math.max(1, b.d || 0), ek: Math.max(1, b.ek || 0), gold, death: true });
+  const team = TEAM_LOSS_RE.test(chainText || '');
+  const ev = { gold: Math.round(gold * (team ? 1 : 0.5) / 50) * 50 };
+  if (b.tk) ev.tk = b.tk;
+  if (team) ev.ek = Math.max(1, (b.ek || 0) - (b.d || 0));
+  return ev;
+}
+function attachOptEv(sc) {   // pro Antwort das passende Ereignis (deutscher Text ist die Quelle, die englische Fassung übernimmt opt.ev)
+  const ev = sc.mv2.ev;
+  sc.options.forEach(o => { o.ev = o.lpChange > 0 ? normEv(ev.ok) : badEvFor(ev.bad, (o.chain || []).join(' ')); });
+  sc.mv2.ev = { ok: normEv(ev.ok), bad: badEvFor(ev.bad, TIMEOUT_CHAIN.join(' ')) };   // .bad = Zeitablauf: Gold weg, kein Tod
+  return sc;
+}
+function mv2Ev(sc, opt, ok) {   // Ereignis der gewählten Antwort; opt kann die englische Fassung sein (gleicher Buchstabe)
+  if (!sc || !sc.mv2) return null;
+  if (!opt) return sc.mv2.ev.bad;
+  const de = (sc.options || []).find(o => o.label && opt.label && o.label[0] === opt.label[0]);
+  return (de && de.ev) || opt.ev || sc.mv2.ev[ok ? 'ok' : 'bad'];
+}
 const STATE_LABEL = { EVEN: 'Gleichstand', AHEAD: 'Vorsprung', BEHIND: 'Rückstand' };
 function mv2Grade(correct, d) {   // LoL-Benotung: S+, S, A, B, C
   if (correct >= 5) return d === 0 ? 'S+' : 'S';
@@ -10119,6 +10174,7 @@ function buildMv2Scenario(tpl, ctx, phase, state) {
     markers, coachHint: f(tpl.hint), context: f(tpl.ctx), options, mv2: { phase, state, ev: tpl.ev, victim, me: ctx.me, vslot: (ctx.vs || [])[phase - 1], key: tpl.key || (phase === 5 ? { AHEAD: 'NEXUS', BEHIND: 'BASEDEF', EVEN: 'FRONT' }[state] : 'BASE') } };
   hideProp(sc, '_tpl', tpl); hideProp(sc, '_m', m); hideProp(sc, '_pos', pos);   // Quelle für die englische Fassung (locSc)
   sc.wave = waveFor(sc.mv2.key, phase, state, ctx.role);   // Wellenposition passend zum Text
+  attachOptEv(sc);
   DYN[id] = sc;
   return sc;
 }
@@ -10211,16 +10267,18 @@ function pickRankedTemplate(role, phase, state) {
 // Spielereignisse (KDA, Gold, Objective) aus dem Inhalt einer Situation ableiten
 function rbEv(arch) {
   const good = `${arch[3]} ${arch[4]}`;
+  const fight = /Kampf|Teamfight|töte|töten|Kill|fangen|erwisch|Pick|Engage/.test(good);   // nur ein echter Kampf bringt Kills und Assists
+  const kills = fight ? { tk: 2, k: 1, a: 1, kill: true } : {};
   let ok;
-  if (/Baron/.test(good)) ok = { tk: 3, k: 1, a: 2, gold: 1200, obj: 'BARON GESICHERT!', kill: true };
-  else if (/Elder/.test(good)) ok = { tk: 3, k: 1, a: 2, gold: 1000, obj: 'ELDER GESICHERT!', kill: true };
-  else if (/Drache|Drachen/.test(good)) ok = { tk: 2, k: 1, a: 1, gold: 800, obj: 'DRACHE GESICHERT!' };
-  else if (/Herald/.test(good)) ok = { tk: 1, a: 1, gold: 500, obj: 'HERALD GESICHERT!' };
-  else if (/Grubs/.test(good)) ok = { tk: 1, a: 1, gold: 500, obj: 'VOIDGRUBEN GESICHERT!' };
-  else if (/Platten|Plates/.test(good)) ok = { a: 1, gold: 400, obj: 'PLATES GEBROCHEN!' };
-  else if (/töte|töten|Kill|fangen|erwisch|Pick/.test(good)) ok = { tk: 1, k: 1, gold: 300, kill: true };
-  else ok = { a: 1, gold: 250 };
-  return { ok, bad: { ek: 1, d: 1, gold: -300, death: true } };   // wie bei den Match-Vorlagen: jede Fehlentscheidung kostet ein Leben
+  if (/Baron/.test(good)) ok = { ...kills, gold: 1200, obj: 'BARON GESICHERT!' };
+  else if (/Elder/.test(good)) ok = { ...kills, gold: 1000, obj: 'ELDER GESICHERT!' };
+  else if (/Drache|Drachen/.test(good)) ok = { ...kills, gold: 800, obj: 'DRACHE GESICHERT!' };
+  else if (/Herald/.test(good)) ok = { gold: 500, obj: 'HERALD GESICHERT!' };
+  else if (/Grubs/.test(good)) ok = { gold: 500, obj: 'VOIDGRUBEN GESICHERT!' };
+  else if (/Platten|Plates/.test(good)) ok = { gold: 400, obj: 'PLATES GEBROCHEN!' };
+  else if (fight) ok = { tk: 1, k: 1, gold: 300, kill: true };
+  else ok = { gold: 250 };
+  return { ok, bad: { ek: 1, d: 1, gold: -300, death: true } };   // Obergrenze: ob die Fehlentscheidung wirklich ein Leben kostet, entscheidet attachOptEv am Text
 }
 const RB_OBJECTS = [[/Baron/, 'Baron', 33, 30], [/Elder/, 'Elder Dragon', 66, 70], [/Drache|Drachen/, 'Drache', 66, 70], [/Herald/, 'Herald', 33, 30], [/Grubs/, 'Voidgrubs', 33, 30], [/Krabbe|Scuttle/, 'Scuttle Crab', 62, 66]];
 function buildRbScenario(tpl, ctx, phase, state) {   // Bank-Situation als Ranked-Runde: gleiche Spielzustands-, KDA- und Karten-Mechanik wie die Match-Vorlagen
@@ -10240,6 +10298,7 @@ function buildRbScenario(tpl, ctx, phase, state) {   // Bank-Situation als Ranke
     mv2: { phase, state, ev, victim: phase === 1 ? m.OPP : enemies[(phase + 1) % 5], me: ctx.me, vslot: 0, key: phase === 5 ? { AHEAD: 'NEXUS', BEHIND: 'BASEDEF', EVEN: 'FRONT' }[state] : 'BASE' } };
   hideProp(sc, '_rb', { arch, ctx: bctx }); hideProp(sc, '_tpl', { rid: tpl.rid, rb: true, ev }); hideProp(sc, '_m', m); hideProp(sc, '_pos', pos);   // Quelle für die englische Fassung (locSc) und das Verlauf-Tracking
   sc.wave = waveFor(sc.mv2.key, phase, state, ctx.role);
+  attachOptEv(sc);
   DYN[id] = sc;
   return sc;
 }
@@ -10276,10 +10335,11 @@ function drawBankRun(champ, role, rnd = Math.random) {   // pro Phase genau eine
 }
 
 /* ---------- Beschwörer-Level und tägliche Quests ---------- */
-// Für Level L braucht man insgesamt 75·L·(L-1) XP: Level 4 -> 900 XP, 600 XP bis Level 5
+// Für Level L braucht man insgesamt 250·L·(L-1) XP: Level 2 -> 500 XP, Level 3 -> 1.500 XP, Level 4 -> 3.000 XP (v26: seltener, damit ein Level-Up etwas bedeutet)
+const XP_K = 250;
 const xpLevel = xp => {
-  let l = 1; while (75 * (l + 1) * l <= xp) l++;
-  const base = 75 * l * (l - 1), need = 150 * l;
+  let l = 1; while (XP_K * (l + 1) * l <= xp) l++;
+  const base = XP_K * l * (l - 1), need = 2 * XP_K * l;
   return { level: l, into: xp - base, need, pct: Math.round(((xp - base) / need) * 100) };
 };
 const todayKey = () => new Date().toISOString().slice(0, 10);
@@ -10873,6 +10933,16 @@ function MatchCountdown({ champ, vs, onDone }) {
   );
 }
 const SUMMONER_NAMES = ['WardBot', 'FlashOnD', 'MinionMagnet', 'TiltProof', 'GankLord', 'BaronBuddy', 'SupportDiff', 'LaneKing', 'NexusNinja'];
+// Spielernamen je Lineup: gleich im Ladebildschirm und im Scoreboard, nie doppelt, nie dein eigener Name
+function lineupNames(lu, self) {
+  const rnd = mulberry32(hashStr(ROLES_ORDER.map(r => `${lu.blue[r]}|${lu.red[r]}`).join('|')));
+  const pool = [...new Set([...SUMMONER_NAMES, ...SB_NAMES])].filter(n => n.toLowerCase() !== String(self || '').toLowerCase()), out = [];
+  while (out.length < 9) { const n = pool[Math.floor(rnd() * pool.length)]; if (!out.includes(n)) out.push(n); }
+  const blue = {}, red = {}; let i = 0;
+  ROLES_ORDER.forEach(r => { blue[r] = r === lu.role ? self : out[i++]; });
+  ROLES_ORDER.forEach(r => { red[r] = out[i++]; });
+  return { blue, red };
+}
 function LoadSlot({ champ, role, icon, name, side, mine, onInfo }) {
   return (
     <div data-lineup={side} role="button" tabIndex={0} aria-label={`${champ}: Champion-Info öffnen`} onClick={() => onInfo && onInfo(champ, role)} onKeyDown={e => { if (onInfo && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onInfo(champ, role); } }} className={`flex cursor-pointer items-center gap-2 rounded-lg border px-2 py-1.5 transition active:scale-[.98] ${side === 'blue' ? 'border-blue-400/50 bg-blue-500/10' : 'border-red-400/50 bg-red-500/10'} ${mine ? 'ring-2 ring-[#C89B3C]' : ''}`}>
@@ -10911,12 +10981,12 @@ function ReadyCheckModal({ role, onAccept, onDecline, label = 'Ranked' }) {
 function PregameFlow({ profile, role, onCancel, onPlan, onStart, forceKind, variant = 'ranked' }) {
   const mastery = variant === 'mastery';   // Champion Mastery Modus: gleicher Ablauf (Ready Check, Champion-Wahl, Ladebildschirm), danach Countdown statt Gameplan
   const [info, setInfo] = useState(null);    // geöffnete Champion-Info { champ, role }
-  const [step, setStep] = useState('select');   // der Ready Check ist ein eigenes Modal (ReadyCheckModal)
+  const [step, setStep] = useState(mastery ? 'loading' : 'select');   // der Ready Check ist ein eigenes Modal (ReadyCheckModal); Mastery startet direkt im Ladebildschirm
   const pool = Object.keys(ROLE_POOL[role]);
   const mine = profile.role === role ? champLabel(profile.champion) : pool[0];
   const choices = mastery ? [mine] : pool.some(c => normName(c) === normName(mine)) ? pool : [mine, ...pool];   // Mastery: dein Main-Champion ist festgelegt
   const [me, setMe] = useState(mine);
-  const [lineup, setLineup] = useState(null);
+  const [lineup, setLineup] = useState(() => (mastery ? genLineup(mine, role, forceKind) : null));
   const [plan, setPlan] = useState(null);
   const [an, setAn] = useState({ dmg: null, style: null });   // Draft-Analyse im Ladebildschirm: Ergebnis von Schritt 1 und 2
   const order = useMemo(() => (lineup && lineup.q ? shuffle(lineup.q.options) : []), [lineup]);   // Antwortreihenfolge pro Match gemischt
@@ -10967,9 +11037,9 @@ function PregameFlow({ profile, role, onCancel, onPlan, onStart, forceKind, vari
           <div className="font-serif text-xl font-black text-[#C89B3C]">Ladebildschirm</div>
           <div className="grid grid-cols-2 gap-2">
             <div className="flex flex-col gap-1.5"><div className="text-center text-xs font-bold uppercase tracking-wide text-blue-300">Dein Team (Blau)</div>
-              {ROLES_ORDER.map((r, i) => <LoadSlot key={r} side="blue" role={r} champ={lineup.blue[r]} onInfo={openInfo} mine={r === role} name={r === role ? profile.name : SUMMONER_NAMES[i]} icon={r === role ? (profile.icon != null ? profile.icon : ICON_IDS[0]) : icon(lineup.blue[r], i)} />)}</div>
+              {ROLES_ORDER.map((r, i) => <LoadSlot key={r} side="blue" role={r} champ={lineup.blue[r]} onInfo={openInfo} mine={r === role} name={lineupNames(lineup, profile.name).blue[r]} icon={r === role ? (profile.icon != null ? profile.icon : ICON_IDS[0]) : icon(lineup.blue[r], i)} />)}</div>
             <div className="flex flex-col gap-1.5"><div className="text-center text-xs font-bold uppercase tracking-wide text-red-300">Gegner (Rot)</div>
-              {ROLES_ORDER.map((r, i) => <LoadSlot key={r} side="red" role={r} champ={lineup.red[r]} onInfo={openInfo} name={SUMMONER_NAMES[(i + 4) % SUMMONER_NAMES.length]} icon={icon(lineup.red[r], i + 5)} />)}</div>
+              {ROLES_ORDER.map((r, i) => <LoadSlot key={r} side="red" role={r} champ={lineup.red[r]} onInfo={openInfo} name={lineupNames(lineup, profile.name).red[r]} icon={icon(lineup.red[r], i + 5)} />)}</div>
           </div>
           <div className="text-center text-xs text-slate-400" data-info-hint="true">Tippe auf einen Champion für eine kurze Info.</div>
           {mastery && <div className="rounded-xl border border-[#C89B3C]/50 hx-modal/80 px-3 py-2 text-center" data-matchup="true"><div className="text-xs font-bold uppercase tracking-wide text-[#C89B3C]">Dein Matchup · {ROLE_SHORT[role]}</div><div className="font-serif text-lg font-bold text-[#F0E6D2]">{me} <span className="text-slate-400">gegen</span> {lineup.red[role]}</div></div>}
@@ -11087,7 +11157,7 @@ function FeedbackBanner({ ev, ok, me, victim, champion }) {
           <ChampAvatar name={me} className="w-8 h-8" iconSize={12} ring="border-2 border-[#010A13]/60" />
           <span>{me} ⚔️ {victim} ELIMINIERT!</span>
           <ChampAvatar name={victim} className="w-8 h-8" iconSize={12} ring="border-2 border-[#010A13]/60" />
-          <span className="goldpop absolute -top-2.5 right-2 rounded bg-[#010A13] px-1.5 text-xs font-black text-yellow-300">+300g</span>
+          <span className="goldpop absolute -top-2.5 right-2 rounded bg-[#010A13] px-1.5 text-xs font-black text-yellow-300">{fmtGold(e.gold || 300)}</span>
         </div>
       )}
       {e.obj && <div data-banner="obj" className="bannerin w-full rounded-lg border-2 border-[#0AC8B9] bg-[#06242a] px-3 py-2 text-center font-serif text-sm font-black text-[#0AC8B9] shadow-[0_0_18px_rgba(10,200,185,.7)]">{e.obj}</div>}
@@ -11102,7 +11172,7 @@ function FeedbackBanner({ ev, ok, me, victim, champion }) {
 function FeedbackModal({ scenario, ok, timeout, choice, fbText, chain, ev, st, hudStats, hudState, nextLabel, onNext }) {
   const mv = scenario.mv2, color = ok ? 'var(--teal)' : 'var(--red)';
   const [why, setWhy] = useState(false);   // Erklärung der richtigen Antwort, nur nach Fehlentscheidungen
-  const best = !ok && !mv ? (scenario.options || []).find(o => o.lpChange > 0 && o.feedback) : null;
+  const best = !ok ? (scenario.options || []).find(o => o.lpChange > 0 && o.feedback) : null;
   const chips = mv && ev && hudStats ? mapChips(ev, hudState, hudStats) : (st ? stChips(st) : null);
   return (
     <div className="modal-overlay" role="dialog" aria-modal="true" aria-label={ok ? 'Richtige Entscheidung' : 'Bestraft'} data-feedback={ok ? 'ok' : 'bad'}>
@@ -11122,16 +11192,16 @@ function FeedbackModal({ scenario, ok, timeout, choice, fbText, chain, ev, st, h
             <div data-error-report="true" className="rounded-lg border-l-4 border-[#E84057] bg-[#E84057]/10 px-3 py-2">
               <p className="mb-1 text-xs text-slate-300">Deine Wahl: <G t={choice} /></p>
               <p><b style={{ color }}>Direkte Folge:</b> <G t={chain[0]} /> <b style={{ color }}>Team-Schaden:</b> <G t={chain[1]} /></p>
+              {best && <p className="mt-1.5 border-t border-white/10 pt-1.5" data-better="true"><b className="text-[#0AC8B9]">Besser wäre:</b> <G t={best.label.replace(/^[A-C]: /, '')} /></p>}
             </div>
           )}
         </div>
-        {best && (
+        {best && !mv && (
           <div data-feedback-why={why ? 'open' : 'closed'} className="flex flex-col gap-1.5">
             <button type="button" onClick={() => setWhy(w => !w)} aria-expanded={why} aria-controls="why-panel"
               className="min-h-[44px] rounded-lg border border-[#C89B3C]/50 px-3 py-2 text-left text-xs font-bold text-[#C89B3C] transition hover:border-[#0AC8B9]">{why ? '💡 Erklärung ausblenden ▲' : '💡 Warum ist die richtige Antwort richtig? ▼'}</button>
             {why && (
               <div id="why-panel" className="slidedown rounded-lg border border-[#0AC8B9]/50 bg-[#0AC8B9]/10 px-3 py-2 text-sm leading-relaxed text-slate-200">
-                <div className="mb-1 text-xs text-slate-400">Richtig wäre gewesen: <G t={best.label.replace(/^[A-C]: /, '')} /></div>
                 <G t={best.feedback} />
               </div>
             )}
@@ -11190,8 +11260,8 @@ function App() {
   const [gloss, setGloss] = useState(null);
   const [lvlUp, setLvlUp] = useState(null);
   const [profile, setProfile] = useState(init.profile || null);   // null = noch nicht registriert
-  const [friends, setFriends] = useState(init.friends || [MOCK_FRIEND]);
-  const [requests, setRequests] = useState(init.requests || MOCK_REQUESTS);
+  const [friends, setFriends] = useState(FEATURES.social ? (init.friends || [MOCK_FRIEND]) : []);   // v26: keine simulierten Freunde, solange social aus ist
+  const [requests, setRequests] = useState(FEATURES.social ? (init.requests || MOCK_REQUESTS) : []);
   const [recent, setRecent] = useState(init.recent || []);   // zuletzt gespielte Szenario-IDs
   const [mastery, setMastery] = useState(() => normalizeMastery(init.mastery));   // Mastery-Punkte je Champion: { Name: { mp, runs } }
   const [xp, setXp] = useState(Number.isFinite(init.xp) ? init.xp : 0);
@@ -11203,6 +11273,7 @@ function App() {
   const [placement, setPlacement] = useState(() => init.placement || { played: 0, wins: 0, done: false });   // Platzierungsspiele: Unranked bis 3 Spiele gespielt sind
   const [ranked, setRanked] = useState(() => sanitizeRanked(init.ranked));
   const [isVip, setIsVip] = useState(init.vip === true);   // VIP-Supporter: werbefrei, goldener Rahmen, Badge
+  const vipOn = FEATURES.monetization && isVip;            // v26: VIP wird erst nach der Riot-Freigabe angezeigt (der gespeicherte Wert bleibt)
   useEffect(() => { try { window.scrollTo(0, 0); } catch (e) {} }, [screen]);   // jeder Ansichtswechsel startet ganz oben
   const [notice, setNotice] = useState('');   // kurzer Hinweis, z. B. übernommene Standardwerte oder abgeschlossene Quests
   useEffect(() => { if (!notice) return; const t = setTimeout(() => setNotice(''), 6000); return () => clearTimeout(t); }, [notice]);
@@ -11239,7 +11310,7 @@ function App() {
   const applyCloud = (cs, cloudAt) => {
     stamp.current = cloudAt; lsSet(SYNCED_AT_KEY, cloudAt);
     setRank(cs.rank); setHistory(cs.history); setHearts(Number.isInteger(cs.hearts) ? Math.max(0, Math.min(MAX_HEARTS, cs.hearts)) : MAX_HEARTS); setProfile(cs.profile);
-    setFriends(cs.friends || [MOCK_FRIEND]); setRequests(cs.requests || MOCK_REQUESTS); setRecent(cs.recent || []); setMastery(normalizeMastery(cs.mastery));
+    setFriends(FEATURES.social ? (cs.friends || [MOCK_FRIEND]) : []); setRequests(FEATURES.social ? (cs.requests || MOCK_REQUESTS) : []); setRecent(cs.recent || []); setMastery(normalizeMastery(cs.mastery));
     setXp(cs.xp); xpRef.current = cs.xp; setQuests(freshQuests(cs.quests)); setSrs(cs.srs || {}); setMatchCount(cs.matchCount); setShieldUntil(cs.shieldUntil); setSinceAd(cs.sinceAd); setIsVip(cs.vip === true); setRanked(sanitizeRanked(cs.ranked)); setPlacement(cs.placement || { played: 0, wins: 0, done: true });
     try { if (cs.lang && !localStorage.getItem(LANG_KEY)) setLangGlobal(cs.lang); } catch (e) {}   // neue Geräte übernehmen die Sprache aus der Cloud, eine lokale Wahl bleibt bestehen
     setNotice('☁️ Cloud-Spielstand geladen');
@@ -11438,8 +11509,8 @@ function App() {
 
     let mv2 = rs.mv2;
     if (rs.format === 'mv2') {   // Spielzustand und KDA fortschreiben, nächste Phase aus dem festen Lineup bauen
-      const ev = (cur.mv2 && cur.mv2.ev[ok ? 'ok' : 'bad']) || {};
-      mv2 = { ...mv2, stats: applyEv(mv2.stats, ev), state: nextState(mv2.state, ok), towers: applyTowers(mv2.towers, ev, ok, mv2.ctx.role, rs.stage + 1), trail: [...(mv2.trail || []), { p: rs.stage + 1, key: cur.mv2.key, ok, obj: ev.obj || '' }] };
+      const ev = mv2Ev(cur, opt, ok) || {};
+      mv2 = { ...mv2, stats: applyEv(mv2.stats, ev), state: nextState(mv2.state, ok), towers: applyTowers(mv2.towers, ev, ok, mv2.ctx.role, rs.stage + 1), trail: [...(mv2.trail || []), { p: rs.stage + 1, key: cur.mv2.key, ok, obj: ev.obj || '', about: (cur.mv2.ev.ok && cur.mv2.ev.ok.obj) || '' }] };
       if (rs.stage < 4) {
         const nsc = buildMv2Scenario(pickRankedTemplate(mv2.ctx.role, rs.stage + 2, mv2.state), mv2.ctx, rs.stage + 2, mv2.state);
         setRs({ ...rs, id: nsc.id, stage: rs.stage + 1, correct, log, mv2 });
@@ -11536,7 +11607,7 @@ function App() {
   };
   const finishRun = () => {
     setScreen('home');
-    if (!isVip && mode !== 'practice' && !(result && result.drill) && Date.now() >= shieldUntil && sinceAd >= 3) setAd({ kind: 'interstitial' });
+    if (FEATURES.monetization && !isVip && mode !== 'practice' && !(result && result.drill) && Date.now() >= shieldUntil && sinceAd >= 3) setAd({ kind: 'interstitial' });
   };
   const adDone = () => {
     if (!ad) return;
@@ -11554,7 +11625,8 @@ function App() {
     const queue = pickMastery(pool, masteryLevel(mp), rank.step, recent, QUIZ_LENGTH, { srs, matchCount })
       .filter(id => { const sc = getScenario(id); return !!sc && normName(sc.champion) === me; });   // zweite Sicherung: kein fremder Protagonist
     if (!queue.length) return;
-    setPregame({ role: profile.role, accepted: false, mastery: { queue, champion: champLabel(profile.champion), role: profile.role } });   // gleicher Ablauf wie Ranked: Ready Check, Champion-Wahl, Ladebildschirm, Countdown
+    setPregame({ role: profile.role, accepted: true, mastery: { queue, champion: champLabel(profile.champion), role: profile.role } });   // v26: kein Ready Check und keine Champion-Wahl (es gibt nur deinen Main), direkt Ladebildschirm und Countdown
+    setScreen('pregame'); try { window.scrollTo(0, 0); } catch (e) {}
   };
   const startMasteryRun = ({ lineup } = {}) => {
     const m = pregame && pregame.mastery;
@@ -11588,12 +11660,12 @@ function App() {
     const newMastery = { [cleanChamp]: { mp: 0, runs: 0 } };
     const newQuests = freshQuests(null);
     // 1) Alles synchron in den State: profile gesetzt = Dashboard wird gerendert, kein Weg zurück ins Onboarding
-    setProfile(newProfile); setRank(newRank); setPlacement(newPlacement); setRanked(sanitizeRanked(null)); setHistory([]); setHearts(MAX_HEARTS); setFriends([MOCK_FRIEND]); setRequests(MOCK_REQUESTS);
+    setProfile(newProfile); setRank(newRank); setPlacement(newPlacement); setRanked(sanitizeRanked(null)); setHistory([]); setHearts(MAX_HEARTS); setFriends(FEATURES.social ? [MOCK_FRIEND] : []); setRequests(FEATURES.social ? MOCK_REQUESTS : []);
     setRecent([]); setMastery(newMastery); setXp(0); setQuests(newQuests); setSrs({}); setMatchCount(0); setShieldUntil(0); setSinceAd(0); setScreen('home');
     xpRef.current = 0; questsRef.current = newQuests; matchRef.current = 0;
     if (notice) setNotice(notice);
     // 2) Speichern getrennt: ein blockierter oder voller Speicher (Privatmodus, Quota) darf den Wechsel nie verhindern
-    try { writeSave({ rank: newRank, history: [], hearts: MAX_HEARTS, profile: newProfile, friends: [MOCK_FRIEND], requests: MOCK_REQUESTS, recent: [], mastery: newMastery, xp: 0, quests: newQuests, srs: {}, matchCount: 0, shieldUntil: 0, sinceAd: 0, vip: false, ranked: sanitizeRanked(null), placement: newPlacement }); }
+    try { writeSave({ rank: newRank, history: [], hearts: MAX_HEARTS, profile: newProfile, friends: FEATURES.social ? [MOCK_FRIEND] : [], requests: FEATURES.social ? MOCK_REQUESTS : [], recent: [], mastery: newMastery, xp: 0, quests: newQuests, srs: {}, matchCount: 0, shieldUntil: 0, sinceAd: 0, vip: false, ranked: sanitizeRanked(null), placement: newPlacement }); }
     catch (e) { console.warn('BrainGap: Speichern nicht möglich, die App läuft ohne Speicher weiter.', e); }
   };
   // Anfrage annehmen: Spieler wandert in die Freundesliste (und damit ins Freunde-Leaderboard)
@@ -11656,15 +11728,15 @@ function App() {
 
       {(screen === 'home' || screen === 'board' || screen === 'profile') && (
         <div key={screen} className="fade-in flex-1 min-h-0 flex flex-col">
-          {screen === 'home' && <Dashboard rank={rank} placement={placement} hearts={hearts} profile={profile} mastery={mastery} xp={xp} quests={quests} friends={friends} shieldUntil={shieldUntil} isVip={isVip}
+          {screen === 'home' && <Dashboard rank={rank} placement={placement} hearts={hearts} profile={profile} mastery={mastery} xp={xp} quests={quests} friends={friends} shieldUntil={shieldUntil} isVip={vipOn}
             onDaily={playDaily} onRanked={() => setRankedOpen(true)} onPractice={() => setSetupOpen(true)} onMastery={playMastery} onInfo={setInfoMode}
-            onNoHearts={() => setHeartsOpen(true)} onHeartAd={() => setAd({ kind: 'heart' })} onShieldAd={() => setAd({ kind: 'shield' })} onIcon={() => setIconOpen(true)} onReset={reset} />}
-          {screen === 'board' && <Leaderboard rank={rank} placement={placement} profile={profile} friends={friends} cloud={cloud} onAuth={() => setAuthOpen(true)} isVip={isVip} ranked={ranked} />}
+            onNoHearts={() => setHeartsOpen(true)} onHeartAd={() => setAd({ kind: 'heart' })} onShieldAd={() => setAd({ kind: 'shield' })} onIcon={() => setIconOpen(true)} />}
+          {screen === 'board' && <Leaderboard rank={rank} placement={placement} profile={profile} friends={friends} cloud={cloud} onAuth={() => setAuthOpen(true)} isVip={vipOn} ranked={ranked} />}
           {screen === 'profile' && <Profile profile={profile} rank={rank} placement={placement} mastery={mastery} friends={friends} history={history} xp={xp} shieldUntil={shieldUntil}
             onChange={updateProfile} onLogout={logout} onIcon={() => setIconOpen(true)} onShieldAd={() => setAd({ kind: 'shield' })}
-            cloud={cloud} onAuth={() => setAuthOpen(true)} onCloudLogout={cloudSignOut} onCloudRetry={() => setRetry(n => n + 1)} isVip={isVip} onToggleVip={toggleVip} ranked={ranked}
+            cloud={cloud} onAuth={() => setAuthOpen(true)} onCloudLogout={cloudSignOut} onCloudRetry={() => setRetry(n => n + 1)} isVip={vipOn} onToggleVip={toggleVip} ranked={ranked}
             onAddFriend={f => setFriends(l => [...l, f])} onRemoveFriend={name => setFriends(l => l.filter(x => x.name !== name))}
-            requests={requests} onAccept={acceptRequest} onDecline={declineRequest} />}
+            requests={requests} onAccept={acceptRequest} onDecline={declineRequest} onReset={reset} />}
         </div>
       )}
       {screen === 'scenario' && scenario && (
@@ -11682,7 +11754,7 @@ function App() {
           {tabs.map(([id, ic, label]) => (
             <button key={id} onClick={() => setScreen(id)} aria-current={screen === id}
               className={`min-h-[60px] py-2.5 flex flex-col items-center justify-center gap-1 text-xs ${screen === id ? 'text-[#0AC8B9]' : 'text-slate-400'}`}>
-              <span className="relative"><Icon n={ic} size={24} />{id === 'profile' && requests.length > 0 && <span className="absolute -right-2 -top-1.5 rounded-full bg-red-500 px-1 text-xs font-bold leading-3 text-white" aria-label={`${requests.length} offene Freundschaftsanfragen`}>{requests.length}</span>}</span>
+              <span className="relative"><Icon n={ic} size={24} />{id === 'profile' && FEATURES.social && requests.length > 0 && <span className="absolute -right-2 -top-1.5 rounded-full bg-red-500 px-1 text-xs font-bold leading-3 text-white" aria-label={`${requests.length} offene Freundschaftsanfragen`}>{requests.length}</span>}</span>
               {label}
             </button>
           ))}
@@ -11693,10 +11765,10 @@ function App() {
       {setupOpen && <PracticeSetup onStart={playPractice} onClose={() => setSetupOpen(false)} />}
       {rankedOpen && <RankedSetup rank={rank} step={effStep} placement={placement} profile={profile} onStart={playRanked} onClose={() => setRankedOpen(false)} />}
       {infoMode && <ModeInfo mode={infoMode} onClose={() => setInfoMode(null)} />}
-      {heartsOpen && <NoHearts isVip={isVip} onDrill={startDrill} onShop={() => { setHeartsOpen(false); setAd({ kind: 'heart' }); }} onClose={() => setHeartsOpen(false)} />}
+      {heartsOpen && <NoHearts isVip={vipOn} onDrill={startDrill} onShop={() => { setHeartsOpen(false); setAd({ kind: 'heart' }); }} onClose={() => setHeartsOpen(false)} />}
       {iconOpen && <IconPicker current={profile.icon != null ? profile.icon : ICON_IDS[0]} onPick={id => updateProfile({ icon: id })} onClose={() => setIconOpen(false)} />}
       {lvlUp && <SummonerLevelUp level={lvlUp.level} onClose={() => setLvlUp(null)} />}
-      {ad && !isVip && <AdModal kind={ad.kind} onDone={adDone} onClose={() => setAd(null)} />}
+      {ad && FEATURES.monetization && !isVip && <AdModal kind={ad.kind} onDone={adDone} onClose={() => setAd(null)} />}
       {gloss && <GlossSheet k={gloss} onClose={() => setGloss(null)} />}
       {authOpen && <AuthModal onSubmit={authSubmit} onClose={() => setAuthOpen(false)} />}
       {conflict && <ConflictModal local={saveRef.current} cloudSave={conflict.cloudSave} onCloud={chooseCloud} onLocal={chooseLocal} />}

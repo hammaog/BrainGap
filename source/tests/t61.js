@@ -47,7 +47,7 @@ const planBtn=(m,ok)=>{const c=planCorrect(m);return [...m.c.querySelectorAll('b
 
 const toPlan=m=>{const d=m.c.querySelector('[data-an="dmg"]');if(d){click(m.c.querySelector('[data-an="dmg"]'));click(m.c.querySelector('[data-an="style"]'));}click(m.c.querySelector('[data-to-plan]'));};
 
-function masteryFlow(root){const B=t=>[...root.querySelectorAll('button')].find(b=>b.textContent.includes(t));const a=B('Annehmen');if(!a)return;click(a);click(B('Bestätigen'));click(root.querySelector('[data-start-mastery]'));tickSec(3);}
+function masteryFlow(root){const B=t=>[...root.querySelectorAll('button')].find(b=>b.textContent.includes(t));const a=B('Annehmen');if(a){click(a);click(B('Bestätigen'));}const s=root.querySelector('[data-start-mastery]');if(!s)return;click(s);tickSec(3);}   // v26: Mastery startet ohne Ready Check und Champion-Wahl direkt im Ladebildschirm
 clock.setSystemTime(new Date('2026-10-12T10:00:00Z'));
 window.scrollTo=()=>{};window.HTMLElement.prototype.scrollIntoView=()=>{};api.Sound&&(api.Sound.play=()=>{});
 const ms=f=>{const t=process.hrtime.bigint();f();return Number(process.hrtime.bigint()-t)/1e6};
@@ -145,15 +145,13 @@ const seed=(c,r)=>{LS.clear();LS.setItem('braingap.v2',JSON.stringify({rank:{ste
 for(const [c,full,r,lab] of [['Tahm Kench','Tahm Kench','Toplane','Top'],['Heimerdinger','Heimerdinger','Midlane','Mid'],["Bel'Veth","Bel'Veth",'Jungle','Jungle'],['Zilean','Zilean','Support','Support'],['Yunara','Yunara','Botlane','Bot'],['TK','Tahm Kench','Toplane','Top'],['Heimer','Heimerdinger','Midlane','Mid']]){
   seed(c,r);const a=mountEl(React.createElement(api.App));
   click([...a.c.querySelectorAll('button')].find(b=>b.textContent.includes('Champion Mastery Modus')&&!b.getAttribute('aria-label')));
-  const rc=a.c.querySelector('[data-ready-modal]');const o1=!!rc&&new RegExp('Champion Mastery · '+lab).test(rc.querySelector('[data-ready-label]').textContent);
-  click($b(a.c,'Annehmen'));
-  const o2=a.c.querySelectorAll('[data-pick]').length===1&&norm(a.c.querySelector('[data-pick]').getAttribute('data-pick'))===norm(full);
-  click($b(a.c,'Bestätigen: '+full));
+  const rc=a.c.querySelector('[data-ready-modal]');const o1=!rc&&!!a.c.querySelector('[data-start-mastery]');   // v26: kein Ready Check
+  const o2=a.c.querySelectorAll('[data-pick]').length===0;   // v26: keine Champion-Auswahl mit nur einem Champion
   const o3=a.c.querySelectorAll('[data-lineup]').length===10&&new RegExp(esc(full)).test(a.c.querySelector('[data-matchup]').textContent);
   click(a.c.querySelector('[data-start-mastery]'));tickSec(4);
   const o4=a.c.querySelectorAll('button[data-silent]').length===3&&!a.c.querySelector('[data-countdown]');
   const o5=new RegExp(esc(full)).test(a.c.textContent);
-  check('Mastery-Lauf mit '+(c===full?c:c+' (zu '+full+')')+': Ready Check ('+lab+'), Auswahl nur '+full+', Ladebildschirm, Countdown, erstes Szenario',o1&&o2&&o3&&o4&&o5,[o1,o2,o3,o4,o5].join(','));
+  check('Mastery-Lauf mit '+(c===full?c:c+' (zu '+full+')')+': ohne ohne Ready Check ('+lab+'), ohne Champion-Auswahl ('+full+', Ladebildschirm, Countdown, erstes Szenario',o1&&o2&&o3&&o4&&o5,[o1,o2,o3,o4,o5].join(','));
   a.unmount();document.body.innerHTML='<div id="root"></div>';
 }
 // ===== Englisch =====

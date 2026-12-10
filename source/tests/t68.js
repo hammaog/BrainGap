@@ -48,7 +48,7 @@ const planBtn=(m,ok)=>{const c=planCorrect(m);return [...m.c.querySelectorAll('b
 
 const toPlan=m=>{const d=m.c.querySelector('[data-an="dmg"]');if(d){click(m.c.querySelector('[data-an="dmg"]'));click(m.c.querySelector('[data-an="style"]'));}click(m.c.querySelector('[data-to-plan]'));};
 
-function masteryFlow(root){const B=t=>[...root.querySelectorAll('button')].find(b=>b.textContent.includes(t));const a=B('Annehmen');if(!a)return;click(a);click(B('Bestätigen'));click(root.querySelector('[data-start-mastery]'));tickSec(3);}
+function masteryFlow(root){const B=t=>[...root.querySelectorAll('button')].find(b=>b.textContent.includes(t));const a=B('Annehmen');if(a){click(a);click(B('Bestätigen'));}const s=root.querySelector('[data-start-mastery]');if(!s)return;click(s);tickSec(3);}   // v26: Mastery startet ohne Ready Check und Champion-Wahl direkt im Ladebildschirm
 // ===== Audit-Bibliothek: spielt echte Läufe in der App =====
 window.scrollTo=()=>{};window.HTMLElement.prototype.scrollIntoView=()=>{};api.Sound&&(api.Sound.play=()=>{});
 let SEED=12345;const rndA=()=>{let t=(SEED+=0x6D2B79F5);t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296};   // mulberry32
@@ -122,10 +122,10 @@ for(const r of ['Toplane','Jungle','Botlane','Support'])for(let p=1;p<=5;p++)for
   const lu=api.genLineup(CH68[r],r),ctx={matchId:'t68'+built,lineup:lu,role:r,me:CH68[r],step:12};
   const sc=api.buildMv2Scenario({rbArch:a,rid:a[0]},ctx,p,p===1?'EVEN':'AHEAD');built++;
   const txt=sc.context+' '+sc.coachHint+sc.options.map(o=>o.label+(o.feedback||'')+(o.chain||[]).join('')).join('');
-  if(/\{[A-Z_0-9]+\}/.test(txt)||sc.options.length!==3||sc.options.filter(o=>o.lpChange>0).length!==1||!sc.markers.some(m=>m.isPlayer)||!sc.mv2||!sc.mv2.ev||!sc.mv2.ev.ok||!sc.mv2.ev.bad.death||!/^Minute \d+:\d{2}: Du bist /.test(sc.context))bad.push(a[0]);
+  if(/\{[A-Z_0-9]+\}/.test(txt)||sc.options.length!==3||sc.options.filter(o=>o.lpChange>0).length!==1||!sc.markers.some(m=>m.isPlayer)||!sc.mv2||!sc.mv2.ev||!sc.mv2.ev.ok||!sc.options.every(o=>o.ev&&(o.lpChange>0?!o.ev.death:o.ev.gold<0))||sc.mv2.ev.bad.death||!/^Minute \d+:\d{2}: Du bist /.test(sc.context))bad.push(a[0]);
   const L=sc.options.map(o=>o.label.slice(3).length),mu=avg68(L);if(Math.max(...L.map(l=>Math.abs(l-mu)))>20)devBad++;
 }
-check('Alle '+built+' Pool-Situationen (Bank und eigene) bauen als Ranked-Runde: 3 Optionen, genau eine richtige, Spieler-Marker, KDA-Ereignisse (richtig und Tod bei Fehler), Kopfzeile, keine offenen Platzhalter',bad.length===0&&built>=200,bad.slice(0,5).join()+' ('+built+')');
+check('Alle '+built+' Pool-Situationen (Bank und eigene) bauen als Ranked-Runde: 3 Optionen, genau eine richtige, Spieler-Marker, KDA-Ereignisse je Antwort (Fehler kosten Gold, Tod nur laut Text; Zeitablauf nie ein Tod), Kopfzeile, keine offenen Platzhalter',bad.length===0&&built>=200,bad.slice(0,5).join()+' ('+built+')');
 check('Gerenderte Antwortlängen im Ranked-Bau: höchstens 3 % der Runden mit mehr als 20 Zeichen Abweichung (Namenslängen)',devBad/built<=0.03,devBad+' von '+built);
 api.setLangGlobal('en');
 {const lu=api.genLineup('Jinx','Botlane'),ctx={matchId:'t68en',lineup:lu,role:'Botlane',me:'Jinx',step:12};const a=api.RANKED_EXTRA.lane[2][1];

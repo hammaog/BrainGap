@@ -10,7 +10,7 @@ const clock=FakeTimers.install({toFake:['setTimeout','clearTimeout','setInterval
 const React=require('react');const {createRoot}=require('react-dom/client');const {act}=require('react-dom/test-utils');
 const html=fs.readFileSync(file,'utf8');const BGDIR=process.env.BG_TEST_DIR||require('path').join(__dirname,'..','build','dist-test');new Function('window',fs.readFileSync(BGDIR+'/data.js','utf8'))(window);
 if(process.env.BG_COLLECT_CLASSES){const __S=new Set(),__O=React.createElement;React.createElement=function(t,p){if(p&&typeof p.className==='string')__S.add(p.className);return __O.apply(this,arguments)};process.on('exit',()=>{try{const __D=require('path').join(require('os').tmpdir(),'bgcls');require('fs').mkdirSync(__D,{recursive:true});require('fs').writeFileSync(require('path').join(__D,process.pid+'.json'),JSON.stringify([...__S]))}catch(e){}})}
-let __bgapi;window.__BG_TEST_HOOK__=o=>{__bgapi=o};new Function('require','window','document','localStorage',fs.readFileSync(BGDIR+'/app.js','utf8'))(require,window,document,localStorage);delete window.__BG_TEST_HOOK__;const api=__bgapi;
+let __bgapi;window.__BG_TEST_HOOK__=o=>{__bgapi=o};new Function('require','window','document','localStorage',fs.readFileSync(BGDIR+'/app.js','utf8'))(require,window,document,localStorage);delete window.__BG_TEST_HOOK__;const api=__bgapi;api.FEATURES.social=true;api.FEATURES.monetization=true;   /* v26: diese Suite prüft Freunde, Werbung und VIP, die per Schalter ausgeblendet sind */
 const mount=(id,extra={})=>{const c=document.createElement('div');document.body.appendChild(c);const root=createRoot(c);
  const sc=api.getScenario(id);
  act(()=>{root.render(React.createElement(api.Scenario,{scenario:sc,practice:false,tag:'Test',momentum:null,timeCap:null,format:'match',stage:0,stages:5,record:{c:0,w:0},onNext(){},onAbort(){},...extra}))});
@@ -47,7 +47,7 @@ const planBtn=(m,ok)=>{const c=planCorrect(m);return [...m.c.querySelectorAll('b
 
 const toPlan=m=>{const d=m.c.querySelector('[data-an="dmg"]');if(d){click(m.c.querySelector('[data-an="dmg"]'));click(m.c.querySelector('[data-an="style"]'));}click(m.c.querySelector('[data-to-plan]'));};
 
-function masteryFlow(root){const B=t=>[...root.querySelectorAll('button')].find(b=>b.textContent.includes(t));const a=B('Annehmen');if(!a)return;click(a);click(B('Bestätigen'));click(root.querySelector('[data-start-mastery]'));tickSec(3);}
+function masteryFlow(root){const B=t=>[...root.querySelectorAll('button')].find(b=>b.textContent.includes(t));const a=B('Annehmen');if(a){click(a);click(B('Bestätigen'));}const s=root.querySelector('[data-start-mastery]');if(!s)return;click(s);tickSec(3);}   // v26: Mastery startet ohne Ready Check und Champion-Wahl direkt im Ladebildschirm
 clock.setSystemTime(new Date('2026-10-12T10:00:00Z'));
 const TODAY=new Date().toISOString().slice(0,10);
 const $b=(root,t)=>[...root.querySelectorAll('button')].find(b=>b.textContent.includes(t));
@@ -94,12 +94,12 @@ check('Zustandsautomat: EVEN+ok=AHEAD, EVEN+falsch=BEHIND, AHEAD+falsch=EVEN, BE
 check('Benotung: 5/5 ohne Tod = S+, 5/5 = S, 4/5 = S/A, 3/5 = A/B, 2/5 = B, darunter C',api.mv2Grade(5,0)==='S+'&&api.mv2Grade(5,1)==='S'&&api.mv2Grade(4,1)==='S'&&api.mv2Grade(4,3)==='A'&&api.mv2Grade(3,1)==='A'&&api.mv2Grade(3,2)==='B'&&api.mv2Grade(2,0)==='B'&&api.mv2Grade(1,0)==='C'&&api.mv2Grade(0,5)==='C');
 
 // ===== B) Level, XP, Quests =====
-check('Level-Formel: Beispiel "Lv. 4 Beschwörer • 320 / 600 XP"',(()=>{const l=api.xpLevel(900+320);return l.level===4&&l.into===320&&l.need===600})());
-check('Level-Grenzen: 0 XP = Lv. 1 (150 nötig), 150 = Lv. 2, 450 = Lv. 3',api.xpLevel(0).level===1&&api.xpLevel(0).need===150&&api.xpLevel(149).level===1&&api.xpLevel(150).level===2&&api.xpLevel(450).level===3);
+check('Level-Formel (v26, seltener): Beispiel "Lv. 4 Beschwörer • 320 / 2000 XP"',(()=>{const l=api.xpLevel(3000+320);return l.level===4&&l.into===320&&l.need===2000})());
+check('Level-Grenzen (v26): 0 XP = Lv. 1 (500 nötig), 500 = Lv. 2, 1.500 = Lv. 3',api.xpLevel(0).level===1&&api.xpLevel(0).need===500&&api.xpLevel(499).level===1&&api.xpLevel(500).level===2&&api.xpLevel(1500).level===3);
 check('Quests: 3 verschiedene pro Tag, 150 bis 250 XP, Auswahl wechselt täglich',(()=>{let ok=true;const seen=new Set();for(let d=1;d<=60;d++){const ids=api.questIds('2026-11-'+String(d%28+1).padStart(2,'0')+'x'+d);if(new Set(ids).size!==3)ok=false;seen.add(ids.join())}return ok&&seen.size>1&&api.QUEST_POOL.every(q=>q.xp>=150&&q.xp<=250)})());
 check('Quests setzen sich am nächsten Tag zurück',(()=>{const a=api.freshQuests({date:'2000-01-01',ids:['a','b','c'],progress:{a:3},claimed:{a:true}});return a.date===TODAY&&a.ids.length===3&&Object.keys(a.progress).length===0})());
 let m=boot();
-check('Dashboard: "Lv. 1 Beschwörer • 0 / 150 XP" mit Fortschrittsbalken',m.c.querySelector('[data-xp-label]').textContent==='Lv. 1 Beschwörer • 0 / 150 XP'&&!!m.c.querySelector('[role="progressbar"][aria-valuenow="0"]'));
+check('Dashboard: "Lv. 1 Beschwörer • 0 / 500 XP" mit Fortschrittsbalken',m.c.querySelector('[data-xp-label]').textContent==='Lv. 1 Beschwörer • 0 / 500 XP'&&!!m.c.querySelector('[role="progressbar"][aria-valuenow="0"]'));
 check('Dashboard: kompakte Missions-Kachel (Titel, Fortschritt, Öffnen) statt langer Liste, Pro-Taktik-Tipp bleibt',!!m.c.querySelector('[data-missions-tile]')&&m.txt().includes('Tägliche Missionen')&&/\d\/3 erledigt/.test(m.c.querySelector('[data-missions-badge]').textContent)&&m.txt().includes('Öffnen')&&!m.c.querySelector('[data-quest]')&&m.txt().includes('Pro-Taktik-Tipp des Tages')&&!!m.c.querySelector('[data-tip]'));
 click(m.c.querySelector('[data-missions-tile]'));
 check('Klick öffnet das Missions-Fenster mit den 3 Tagesaufgaben, Fortschritt und Belohnung (+XP)',!!m.c.querySelector('[data-missions-modal]')&&m.c.querySelectorAll('[data-quest]').length===3&&[...m.c.querySelectorAll('[data-quest-reward]')].every(e=>/^\+\d+ XP$/.test(e.textContent))&&m.c.querySelectorAll('[data-quest] [role="progressbar"]').length===3);
@@ -115,7 +115,7 @@ check('Profil: XP-Anzeige und goldene Supporter-Karte (2 € werbefrei)',m.txt()
 check('Navigation: genau 3 Tabs (Home, Leaderboard, Profil), kein Premium',[...m.c.querySelectorAll('nav button')].map(b=>b.textContent.trim().replace(/^\d+/,'')).join('|')==='Home|Leaderboard|Profil'&&!m.txt().includes('BrainGap Premium'));
 m.unmount();
 // Level-Up füllt Herzen
-m=boot({hearts:1,xp:120});openRanked=null;
+m=boot({hearts:1,xp:470});openRanked=null;
 click(modeBtn(m,'Ranked Match'));let dlg=m.c.querySelector('[role="dialog"]');click($b(dlg,'Match-Simulation'));click([...dlg.querySelectorAll('button')].find(b=>b.textContent.trim()==='Mid'));click([...dlg.querySelectorAll('button')].find(b=>b.textContent.trim()==='Start'));
 click($b(m.c,'Annehmen'));click($b(m.c,'Bestätigen: Lux'));
 const bl=[...m.c.querySelectorAll('[data-lineup="blue"] [data-champ-slot]')].map(e=>e.getAttribute('data-champ-slot'));
@@ -128,7 +128,7 @@ m.unmount();
 const today=api.freshQuests(null).date;
 m=boot({hearts:1,quests:{date:today,ids:['correct8','mastery1','win1'],progress:{correct8:7},claimed:{}}});
 played.length=0;runMastery(m,true);
-check('Quest-XP: 8 richtig (+150), Mastery-Run (+200), Sieg (+250) = 600 XP, Level 3',saved().xp===600&&api.xpLevel(600).level===3,String(saved().xp));
+check('Quest-XP: 8 richtig (+150), Mastery-Run (+200), Sieg (+250) = 600 XP, Level 2 (v26: seltenere Level-Ups)',saved().xp===600&&api.xpLevel(600).level===2,String(saved().xp));
 check('Quest-Hinweis erscheint und Level-Up füllt Herzen (1 -> 3)',saved().hearts===3&&!!m.c.querySelector('[aria-label="Level-Up"]'));
 dismissLevel(m);
 check('Mastery vergibt nur MP: Rang, MMR, Serie und Herzen unverändert (nur Level-Up füllt)',(()=>{const s=saved();return s.rank.step===12&&s.rank.lp===30&&s.profile.hiddenMmr===1250&&s.profile.winStreak===0&&s.history[0].lp===0&&s.history[0].mp===400&&s.mastery.Lux.mp===400})(),JSON.stringify(saved().rank));
@@ -211,7 +211,7 @@ check('Mit aktivem Schild: auch nach 3 Matches keine Werbung',adSeen2.every(x=>x
 
 // ===== F) Übungsmodus: wechselnde Champions =====
 const champs=[];let practiceBad=[];
-for(let i=0;i<16;i++){const mp=boot({hearts:3,rank:{step:12,lp:30}});click(modeBtn(mp,'Übungsmodus'));const d=mp.c.querySelector('[role="dialog"]');click([...d.querySelectorAll('button')].find(b=>b.textContent.trim()==='Mid'));click($b(d,'Start Practice'));
+for(let i=0;i<16;i++){const mp=boot({hearts:3,rank:{step:12,lp:30}});click(modeBtn(mp,'Übungsmodus'));const d=mp.c.querySelector('[role="dialog"]');click([...d.querySelectorAll('button')].find(b=>b.textContent.trim()==='Mid'));click($b(d,'Übung starten'));
  const t=mp.txt();const mm=/Übung · ([^(]+?) \(1\/5\)/.exec(t);if(!mm){practiceBad.push('kein Tag');}else{champs.push(mm[1]);if(!(mm[1] in api.ROLE_POOL.Midlane))practiceBad.push('Champion nicht in Mid-Pool '+mm[1]);if(!t.includes('Du bist '+mm[1]+' ('))practiceBad.push('Text ohne '+mm[1]);}
  if(saved().history.length!==0)practiceBad.push('Historie verändert');mp.unmount();}
 console.log('   Übungsmodus (Mid), Champions über 16 Starts:',[...new Set(champs)].join(', '));

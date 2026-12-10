@@ -103,7 +103,7 @@ check('Dashboard: Ranked-Karte mit Glanz und Druck-Feedback, Karten erscheinen g
 click([...m.c.querySelectorAll('nav button')].find(b=>b.textContent.includes('Profil')));
 const hd=m.c.querySelector('[data-profile-header]'),st=m.c.querySelector('[data-profile-stats]');
 const cells=st?[...st.children].map(x=>x.textContent):[];
-check('Profil: Kennzahlen Level, Winrate (9 von 14 = 64%) und beste Mastery-Stufe (Ahri, Stufe 4)',cells.join('|')==='6Level|64%Winrate|Stufe 4Beste Mastery',cells.join('|'));
+check('Profil: Kennzahlen Level, Winrate (9 von 14 = 64%) und beste Mastery-Stufe (Ahri, Stufe 4)',cells.join('|')===api.xpLevel(JSON.parse(LS.getItem('braingap.v2')).xp).level+'Level|64%Winrate|Stufe 4Beste Mastery',cells.join('|'));
 check('Profil-Kopf: Gold-Ecken, Ligaschein, rotierender Ring ums Wappen; Status & Notiz bleiben im Kopf unter den Kennzahlen',/hx-corners/.test(hd.className)&&!!hd.querySelector('.hx-glow.left')&&!!hd.querySelector('.hx-banner-ring')&&hd.contains(m.c.querySelector('[data-statusnote]'))&&!!(st.compareDocumentPosition(m.c.querySelector('[data-statusnote]'))&4));
 m.unmount();
 LS.clear();LS.setItem('braingap.v2',JSON.stringify({rank:{step:0,lp:0},history:[],hearts:3,profile:{name:'Neu',role:'Toplane',champion:'Jax',status:'online',note:'',startStep:0,hiddenMmr:50,winStreak:0,icon:29},mastery:{},xp:0,placement:{played:0,wins:0,done:false}}));

@@ -54,8 +54,6 @@ clk(A.w,pm.querySelector('[data-legal-close]'));
 // Mastery-Lauf komplett (echte Timer)
 clk(A.w,[...A.d.querySelectorAll('nav button')].find(b=>b.textContent.includes('Start')||b.textContent.includes('Home'))||A.d.querySelector('nav button'));
 await sleep(200);clk(A.w,btn(A.d,/Champion Mastery Modus/));
-await waitFor(()=>btn(A.d,/Annehmen/));clk(A.w,btn(A.d,/Annehmen/));
-await waitFor(()=>btn(A.d,/Bestätigen: Ahri/));clk(A.w,btn(A.d,/Bestätigen: Ahri/));
 const st=await waitFor(()=>A.d.querySelector('[data-start-mastery]'));clk(A.w,st);
 let played=0;
 for(let i=0;i<5;i++){

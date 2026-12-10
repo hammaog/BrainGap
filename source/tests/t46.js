@@ -47,7 +47,7 @@ const planBtn=(m,ok)=>{const c=planCorrect(m);return [...m.c.querySelectorAll('b
 
 const toPlan=m=>{const d=m.c.querySelector('[data-an="dmg"]');if(d){click(m.c.querySelector('[data-an="dmg"]'));click(m.c.querySelector('[data-an="style"]'));}click(m.c.querySelector('[data-to-plan]'));};
 
-function masteryFlow(root){const B=t=>[...root.querySelectorAll('button')].find(b=>b.textContent.includes(t));const a=B('Annehmen');if(!a)return;click(a);click(B('Bestätigen'));click(root.querySelector('[data-start-mastery]'));tickSec(3);}
+function masteryFlow(root){const B=t=>[...root.querySelectorAll('button')].find(b=>b.textContent.includes(t));const a=B('Annehmen');if(a){click(a);click(B('Bestätigen'));}const s=root.querySelector('[data-start-mastery]');if(!s)return;click(s);tickSec(3);}   // v26: Mastery startet ohne Ready Check und Champion-Wahl direkt im Ladebildschirm
 clock.setSystemTime(new Date('2026-10-12T10:00:00Z'));
 window.scrollTo=()=>{};window.HTMLElement.prototype.scrollIntoView=()=>{};api.Sound&&(api.Sound.play=()=>{});
 const SRCX=fs.readFileSync(process.argv[2],'utf8');
@@ -60,10 +60,8 @@ const t0=tile(app);
 check('Kachel heißt "Champion Mastery Modus" mit der Unterzeile "Trainiere gezielte Champion-Matchups und schalte Meisterschaftsstufen frei."',!!t0&&t0.textContent.includes('Champion Mastery Modus')&&t0.textContent.includes('Trainiere gezielte Champion-Matchups und schalte Meisterschaftsstufen frei.')&&/Stufe \d+/.test(t0.textContent));
 click(t0);
 const rc=app.c.querySelector('[data-ready-modal]');
-check('Klick startet wie im Ranked den Ready Check ("SPIEL GEFUNDEN!", Label Champion Mastery); 0 Herzen genügen',!!rc&&/SPIEL GEFUNDEN/.test(rc.textContent)&&/Champion Mastery · Mid/.test(rc.querySelector('[data-ready-label]').textContent));
-click($b(app.c,'Annehmen'));
-check('Danach folgt die Champion-Auswahl: dein Main-Champion Lux ist festgelegt (genau ein wählbarer Champion)',/Champion-Auswahl/.test(app.txt())&&app.c.querySelectorAll('[data-pick]').length===1&&app.c.querySelector('[data-pick]').getAttribute('data-pick')==='Lux'&&/Mastery-Champion/.test(app.txt()));
-click($b(app.c,'Bestätigen: Lux'));
+check('v26: Klick führt ohne Ready Check direkt in den Ladebildschirm; 0 Herzen genügen',!rc&&!!app.c.querySelector('[data-start-mastery]'));
+check('v26: keine Champion-Auswahl mit nur einem Champion (dein Main Lux steht fest)',!/Champion-Auswahl/.test(app.txt())&&app.c.querySelectorAll('[data-pick]').length===0);
 check('Ladebildschirm mit beiden Teams (10 Champions) und Matchup "Lux gegen <Gegner>"; keine Draft-Analyse im Mastery',app.c.querySelectorAll('[data-lineup]').length===10&&/Lux/.test(app.c.querySelector('[data-matchup]').textContent)&&!app.c.querySelector('[data-draft-analysis]')&&!app.c.querySelector('[data-to-plan]')&&!!app.c.querySelector('[data-start-mastery]'));
 click(app.c.querySelector('[data-start-mastery]'));
 const cd=()=>app.c.querySelector('[data-countdown]')&&app.c.querySelector('[data-countdown]').getAttribute('data-countdown');
@@ -72,8 +70,8 @@ check('Authentischer Countdown 3 .. 2 .. 1 mit Hex-Ring, das Szenario startet no
 tickSec(1);
 check('Nach dem Countdown startet das erste Mastery-Szenario (3 Antworten)',app.c.querySelectorAll('button[data-silent]').length===3&&!app.c.querySelector('[data-countdown]'));
 app.unmount();
-seed();app=mountEl(React.createElement(api.App));click(tile(app));click($b(app.c,'Annehmen'));click($b(app.c,'Abbrechen'));
-check('Abbrechen in der Champion-Auswahl führt zurück ins Hauptmenü, ohne Lauf',!!tile(app)&&!app.c.querySelector('[data-countdown]'));app.unmount();
+seed();app=mountEl(React.createElement(api.App));click(tile(app));click($b(app.c,'Abbrechen'));
+check('Abbrechen im Ladebildschirm führt zurück ins Hauptmenü, ohne Lauf',!!tile(app)&&!app.c.querySelector('[data-countdown]'));app.unmount();
 // ===== 2) Champion-Infos =====
 const POOL=[...new Set(api.ROLES_ORDER.flatMap(r=>Object.keys(api.ROLE_POOL[r])))];
 check('Alle '+POOL.length+' Pool-Champions haben eine Info: 3 Traits und ein prägnanter Satz',POOL.every(c=>{const e=api.CHAMP_INFO[c];return e&&e.length===4&&e.slice(0,3).every(t=>t.length>2)&&/[.]$/.test(e[3])&&e[3].length>40&&e[3].length<140}),POOL.filter(c=>!api.CHAMP_INFO[c]).join(','));

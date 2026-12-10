@@ -47,7 +47,7 @@ const planBtn=(m,ok)=>{const c=planCorrect(m);return [...m.c.querySelectorAll('b
 
 const toPlan=m=>{const d=m.c.querySelector('[data-an="dmg"]');if(d){click(m.c.querySelector('[data-an="dmg"]'));click(m.c.querySelector('[data-an="style"]'));}click(m.c.querySelector('[data-to-plan]'));};
 
-function masteryFlow(root){const B=t=>[...root.querySelectorAll('button')].find(b=>b.textContent.includes(t));const a=B('Annehmen');if(!a)return;click(a);click(B('Bestätigen'));click(root.querySelector('[data-start-mastery]'));tickSec(3);}
+function masteryFlow(root){const B=t=>[...root.querySelectorAll('button')].find(b=>b.textContent.includes(t));const a=B('Annehmen');if(a){click(a);click(B('Bestätigen'));}const s=root.querySelector('[data-start-mastery]');if(!s)return;click(s);tickSec(3);}   // v26: Mastery startet ohne Ready Check und Champion-Wahl direkt im Ladebildschirm
 clock.setSystemTime(new Date('2026-10-12T10:00:00Z'));
 window.scrollTo=()=>{};window.HTMLElement.prototype.scrollIntoView=()=>{};api.Sound&&(api.Sound.play=()=>{});
 const SRC0=fs.readFileSync(process.argv[2],'utf8');const SB=SRC0.split('<script type="text/babel">')[1].split('</script>')[0];
@@ -69,7 +69,7 @@ const run=(plan,lang)=>{   // plan: Array aus 'r' (richtig), 'w' (falsch), 't' (
   seed();document.body.innerHTML='<div id="root"></div>';const app=mountEl(React.createElement(api.App));if(lang==='en')api.flushDom();
   const bt=re=>[...app.c.querySelectorAll('button')].find(b=>re.test(b.textContent));
   click([...app.c.querySelectorAll('button')].find(b=>/Champion Mastery (Modus|Mode)/.test(b.textContent)&&!b.getAttribute('aria-label')));
-  click(bt(/Annehmen|Accept/));click(bt(/(Bestätigen|Confirm): Jax/));click(app.c.querySelector('[data-start-mastery]'));tickSec(4);
+  click(app.c.querySelector('[data-start-mastery]'));tickSec(4);
   const ctxOf=x=>lang==='en'?api.bankRender(x._bank.arch,x._bank.ctx,'en').context:x.context;
   for(let st=0;st<plan.length;st++){
     const all=Object.values(api.DYN).filter(s=>s._bank);let sc=null;for(let i=all.length-1;i>=0;i--)if(app.c.textContent.includes(ctxOf(all[i]))){sc=all[i];break}

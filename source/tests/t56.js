@@ -47,7 +47,7 @@ const planBtn=(m,ok)=>{const c=planCorrect(m);return [...m.c.querySelectorAll('b
 
 const toPlan=m=>{const d=m.c.querySelector('[data-an="dmg"]');if(d){click(m.c.querySelector('[data-an="dmg"]'));click(m.c.querySelector('[data-an="style"]'));}click(m.c.querySelector('[data-to-plan]'));};
 
-function masteryFlow(root){const B=t=>[...root.querySelectorAll('button')].find(b=>b.textContent.includes(t));const a=B('Annehmen');if(!a)return;click(a);click(B('Bestätigen'));click(root.querySelector('[data-start-mastery]'));tickSec(3);}
+function masteryFlow(root){const B=t=>[...root.querySelectorAll('button')].find(b=>b.textContent.includes(t));const a=B('Annehmen');if(a){click(a);click(B('Bestätigen'));}const s=root.querySelector('[data-start-mastery]');if(!s)return;click(s);tickSec(3);}   // v26: Mastery startet ohne Ready Check und Champion-Wahl direkt im Ladebildschirm
 clock.setSystemTime(new Date('2026-10-12T10:00:00Z'));
 window.scrollTo=()=>{};window.HTMLElement.prototype.scrollIntoView=()=>{};api.Sound&&(api.Sound.play=()=>{});
 const $b=(root,t)=>[...root.querySelectorAll('button')].find(b=>b.textContent.includes(t));
@@ -146,16 +146,14 @@ for(const [c,r] of [["K'Sante",'Toplane'],['Dr. Mundo','Toplane'],["Cho'Gath",'T
   seed(c,r);const app=mountEl(React.createElement(api.App));
   const tl=[...app.c.querySelectorAll('button')].find(b=>b.textContent.includes('Champion Mastery Modus')&&!b.getAttribute('aria-label'));click(tl);
   const rc=app.c.querySelector('[data-ready-modal]');
-  const ok1=!!rc&&/Champion Mastery · Top/.test(rc.querySelector('[data-ready-label]').textContent);
-  click($b(app.c,'Annehmen'));
-  const ok2=app.c.querySelectorAll('[data-pick]').length===1&&norm(app.c.querySelector('[data-pick]').getAttribute('data-pick'))===norm(c);
-  click($b(app.c,'Bestätigen: '+c));
+  const ok1=!rc&&!!app.c.querySelector('[data-start-mastery]');   // v26: kein Ready Check
+  const ok2=app.c.querySelectorAll('[data-pick]').length===0;   // v26: keine Champion-Auswahl mit nur einem Champion
   const ok3=app.c.querySelectorAll('[data-lineup]').length===10&&new RegExp(c.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).test(app.c.querySelector('[data-matchup]').textContent);
   click(app.c.querySelector('[data-start-mastery]'));tickSec(4);
   const ok4=app.c.querySelectorAll('button[data-silent]').length===3&&!app.c.querySelector('[data-countdown]');
   const prot=new RegExp(c.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));
   const ok5=prot.test(app.c.textContent);
-  check('Mastery-Lauf mit '+c+': Ready Check, Champion-Auswahl (nur '+c+'), Ladebildschirm mit Matchup, Countdown und erstes Szenario mit '+c+' als Protagonist',ok1&&ok2&&ok3&&ok4&&ok5,[ok1,ok2,ok3,ok4,ok5].join(','));
+  check('Mastery-Lauf mit '+c+': ohne Ready Check, ohne Champion-Auswahl ('+c+'), Ladebildschirm mit Matchup, Countdown und erstes Szenario mit '+c+' als Protagonist',ok1&&ok2&&ok3&&ok4&&ok5,[ok1,ok2,ok3,ok4,ok5].join(','));
   app.unmount();document.body.innerHTML='<div id="root"></div>';
 }
 // ===== Englisch =====

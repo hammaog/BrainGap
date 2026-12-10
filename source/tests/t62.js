@@ -47,7 +47,7 @@ const planBtn=(m,ok)=>{const c=planCorrect(m);return [...m.c.querySelectorAll('b
 
 const toPlan=m=>{const d=m.c.querySelector('[data-an="dmg"]');if(d){click(m.c.querySelector('[data-an="dmg"]'));click(m.c.querySelector('[data-an="style"]'));}click(m.c.querySelector('[data-to-plan]'));};
 
-function masteryFlow(root){const B=t=>[...root.querySelectorAll('button')].find(b=>b.textContent.includes(t));const a=B('Annehmen');if(!a)return;click(a);click(B('Bestätigen'));click(root.querySelector('[data-start-mastery]'));tickSec(3);}
+function masteryFlow(root){const B=t=>[...root.querySelectorAll('button')].find(b=>b.textContent.includes(t));const a=B('Annehmen');if(a){click(a);click(B('Bestätigen'));}const s=root.querySelector('[data-start-mastery]');if(!s)return;click(s);tickSec(3);}   // v26: Mastery startet ohne Ready Check und Champion-Wahl direkt im Ladebildschirm
 clock.setSystemTime(new Date('2026-10-12T10:00:00Z'));
 window.scrollTo=()=>{};window.HTMLElement.prototype.scrollIntoView=()=>{};const realPlay=api.Sound.play;api.Sound.play=()=>{};
 const SRC0=fs.readFileSync(process.argv[2],'utf8');const SB=SRC0.split('<script type="text/babel">')[1].split('</script>')[0];
@@ -164,7 +164,7 @@ for(let ph=1;ph<=5;ph++){
 check('Im Match: richtige Phasen vibrieren [40], Fehlentscheidungen (Tod) [70, 50, 90] in der richtigen Reihenfolge',seq.join(' | ')==='40 | 70-50-90 | 40 | 70-50-90 | 40',seq.join(' | '));
 check('Richtige Antwort: Hextech-Glow in Cyan und Gold (box-shadow), weiche Einblendung (hx-in), Report-Block in Cyan',okCard&&okCard.card.getAttribute('data-glow')==='cyan-gold'&&/rgba\(10,\s*200,\s*185/.test(okCard.card.style.boxShadow)&&/rgba\(200,\s*155,\s*60/.test(okCard.card.style.boxShadow)&&/hx-in/.test(okCard.card.className)&&/data-ok-report/.test(okCard.html));
 check('Fehlentscheidung: roter Rand-Glow und klar lesbarer Fehler-Report (Deine Wahl, Direkte Folge, Team-Schaden)',badCard&&badCard.card.getAttribute('data-glow')==='red'&&/rgba\(232,\s*64,\s*87/.test(badCard.card.style.boxShadow)&&/data-error-report/.test(badCard.html)&&/Direkte Folge/.test(badCard.html)&&/Team-Schaden/.test(badCard.html)&&/Deine Wahl/.test(badCard.html)&&/border-\[#E84057\]/.test(badCard.html));
-check('Der KDA-Hinweis bleibt im Fehler-Feedback (💀 KDA) und die Karte behält ihre feste Breite (max-w-360, kein Layout-Sprung)',/KDA/.test(badCard.html)&&/max-w-\[360px\]/.test(badCard.card.className));
+check('Das Fehler-Feedback nennt die Folge auf der Map (v26: Gold-Verlust, bei Tod zusätzlich 💀 KDA) und die Karte behält ihre feste Breite (max-w-360, kein Layout-Sprung)',/Gold-Verlust|KDA/.test(badCard.html)&&/max-w-\[360px\]/.test(badCard.card.className));
 const card=m2.c.querySelector('[data-endcard]');
 check('End-Screen: Ergebnis-Karte mit Hextech-Glow (cyan/gold bei Sieg, rot bei Niederlage)',!!card&&/cyan-gold|red/.test(card.getAttribute('data-endglow'))&&/rgba/.test(card.style.boxShadow),card&&card.getAttribute('data-endglow'));
 check('End-Screen: Rang- und XP-/LP-Zähler blenden weich ein (hx-reveal mit gestaffelter Verzögerung 120 und 260 ms)',(()=>{const a=m2.c.querySelector('[data-reveal="rank"]'),b=m2.c.querySelector('[data-reveal="counter"]');return !!a&&!!b&&/hx-reveal/.test(a.className)&&/hx-reveal/.test(b.className)&&a.style.animationDelay==='120ms'&&b.style.animationDelay==='260ms'})());

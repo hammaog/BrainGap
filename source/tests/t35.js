@@ -72,7 +72,7 @@ const planBtn=(m,ok)=>{const c=planCorrect(m);return [...m.c.querySelectorAll('b
 
 const toPlan=m=>{const d=m.c.querySelector('[data-an="dmg"]');if(d){click(m.c.querySelector('[data-an="dmg"]'));click(m.c.querySelector('[data-an="style"]'));}click(m.c.querySelector('[data-to-plan]'));};
 
-function masteryFlow(root){const B=t=>[...root.querySelectorAll('button')].find(b=>b.textContent.includes(t));const a=B('Annehmen');if(!a)return;click(a);click(B('Bestätigen'));click(root.querySelector('[data-start-mastery]'));tickSec(3);}
+function masteryFlow(root){const B=t=>[...root.querySelectorAll('button')].find(b=>b.textContent.includes(t));const a=B('Annehmen');if(a){click(a);click(B('Bestätigen'));}const s=root.querySelector('[data-start-mastery]');if(!s)return;click(s);tickSec(3);}   // v26: Mastery startet ohne Ready Check und Champion-Wahl direkt im Ladebildschirm
 clock.setSystemTime(new Date('2026-10-12T10:00:00Z'));
 window.scrollTo=()=>{};window.HTMLElement.prototype.scrollIntoView=()=>{};api.Sound&&(api.Sound.play=()=>{});
 const SRCX=fs.readFileSync(process.argv[2],'utf8');
@@ -219,7 +219,9 @@ m.unmount();
 MOCK.db.profiles=[mkP(1,450,'Silver 2',3,2),mkP(2,2150,'Diamond 4',12,7)];MOCK.session={user:{id:'u7',email:'me@test.de'}};MOCK.db.profiles.push({id:'u7',username:'Tester',rank_tier:'Gold 4',lp:1230,account_level:1,summoner_icon:29,is_vip:false,save_data:{...GOLDSV(),savedAt:T0}});
 seed({},T0,T0);m=mountEl(React.createElement(api.App));await aflush();await aflush();nav(m,'Leaderboard');await aflush();
 const me=[...m.c.querySelectorAll('[data-live-row]')].find(r=>/DU/.test(r.textContent));
-check('Eingeloggt: die eigene Zeile ist markiert ("DU") und "Dein Platz: 2 von 3" steht oben',!!me&&me.textContent.includes('Tester')&&/Dein Platz: 2 von 3/.test(m.c.querySelector('[data-live-info]').textContent));
+check('Eingeloggt: die eigene Zeile ist markiert ("DU") und "Dein Platz: 16 von 20" steht oben (v26: Beispielspieler nach Punkten einsortiert: Diamond 4 und 14 Gold-4-Beispiele mit mehr als 30 LP stehen vor dir)',!!me&&me.textContent.includes('Tester')&&/Dein Platz: 16 von 20/.test(m.c.querySelector('[data-live-info]').textContent),m.c.querySelector('[data-live-info]').textContent);
+{const rowsAll=[...m.c.querySelectorAll('[data-live-row],[data-fill-row]')];const pos=rowsAll.indexOf(me);
+ check('v26: Rangliste durchgehend nach Punkten sortiert: kein Beispielspieler mit mehr LP steht unter einem echten Spieler mit weniger Punkten (deine Zeile auf Platz 16)',pos===15&&rowsAll.length===20&&rowsAll[0].textContent.includes('Spieler2'));}
 m.unmount();
 MOCK.opts.failSelect=true;seed({});m=mountEl(React.createElement(api.App));await aflush();nav(m,'Leaderboard');await aflush();
 check('Fällt die Live-Abfrage aus: Hinweis und Rückfall auf die bisherige Liga-Rangliste mit 20 Beispielspielern',!!m.c.querySelector('[data-live-error]')&&!m.c.querySelector('[data-live-board]')&&m.txt().includes('Leaderboard')&&m.c.querySelectorAll('div.flex.items-center.gap-3.rounded-lg.border').length>=20);

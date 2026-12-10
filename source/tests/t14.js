@@ -87,7 +87,8 @@ click([...document.querySelectorAll('nav button')].find(b=>b.textContent.include
 // Notfall-Link
 const m4=mountEl(React.createElement(api.Onboarding,{onDone:()=>{}}));
 LS.setItem('braingap.v2','{kaputt');LS.setItem('braingap.muted','1');LS.setItem('fremd','bleibt');
-click(m4.btn('Daten zurücksetzen'));check('Notfall-Link leert alle braingap-Schlüssel (fremde bleiben)',LS.getItem('braingap.v2')===null&&LS.getItem('braingap.muted')===null&&LS.getItem('fremd')==='bleibt');m4.unmount();
+check('v26: kein Reset-Link mehr im ersten Onboarding-Screen (Reset liegt im Profil, Notfall-Reset in der Fehleranzeige)',!m4.btn('Daten zurücksetzen'));
+api.resetAllData();check('Notfall-Reset leert alle braingap-Schlüssel (fremde bleiben)',LS.getItem('braingap.v2')===null&&LS.getItem('braingap.muted')===null&&LS.getItem('fremd')==='bleibt');m4.unmount();
 // E) Kaputte Speicherstände dürfen nie abstürzen
 const cases={ 'kein JSON':'{kaputt','falscher Typ':'"abc"','Zahlen statt Objekte':'{"rank":"x","profile":{"name":5},"history":7,"mastery":9}',
  'alte Struktur':'{"rank":{"step":999,"lp":-5},"history":[null,{"lp":3}],"profile":{"name":"A","role":"???","champion":"Jax"},"friends":[1,{"name":"X"}],"mastery":{"Jax":{"points":500,"level":2},"Zed":"abc","Y":null,"Q":-40}}'};
