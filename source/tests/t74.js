@@ -73,7 +73,8 @@ const setVal=(el,v)=>{const set=Object.getOwnPropertyDescriptor(window.HTMLInput
 setVal(cont.querySelector('#acc'),'Neuling');
 click(btn('Account erstellen'));
 const guide=()=>cont.querySelector('[data-guide]');
-check('Neuer Spieler: Karte "Erste Schritte" oben, Schritt 1 ist dran',!!guide()&&guide().querySelector('[data-guide-step="1"] [data-guide-go]')!==null&&guide().querySelectorAll('[data-done="true"]').length===0);
+check('Neuer Spieler: Karte "Erste Schritte" oben, Schritt 1 ist dran',!!guide()&&guide().getAttribute('data-guide-cur')==='1'&&!!guide().querySelector('[data-guide-go="1"]')&&guide().querySelectorAll('[data-done="true"]').length===0&&/3 leichte Fragen/.test(guide().textContent));
+check('Erste Schritte: eine kompakte Zeile, die vier Modi bleiben darunter',!guide().querySelector('ol,li'));
 check('Neuer Spieler: noch keine Wiederholungskarte',!cont.querySelector('[data-review-card]'));
 check('Alle Modi bleiben erreichbar (nichts gesperrt)',['Daily Run','Ranked Match','Übungsmodus','Champion Mastery Modus'].every(l=>txt().includes(l)));
 click(guide().querySelector('[data-guide-go]'));
@@ -87,7 +88,7 @@ check('Einstieg: nur leichte Fragen (Eisen oder Bronze)',introSc.every(s=>s&&['E
 check('Einstieg: Fragen zur eigenen Rolle (Toplane)',introSc.every(s=>s&&s.role==='Toplane'));
 check('Ergebnis zeigt "Einstieg geschafft"',!!cont.querySelector('[data-intro-done]'));
 click(btnIn('Zurück zur Übersicht'));
-check('Danach: Schritt 1 abgehakt, Schritt 2 (Daily Run) ist dran',!!guide()&&guide().querySelector('[data-guide-step="1"]').getAttribute('data-done')==='true'&&!!guide().querySelector('[data-guide-step="2"] [data-guide-go]'));
+check('Danach: Schritt 1 abgehakt, Schritt 2 (Daily Run) ist dran',!!guide()&&guide().querySelector('[data-guide-step="1"]').getAttribute('data-done')==='true'&&!!guide().querySelector('[data-guide-go="2"]')&&/Daily Run/.test(guide().textContent));
 const card=()=>cont.querySelector('[data-review-card]');
 check('Wiederholungskarte: 2 Fragen fällig',!!card()&&card().querySelector('[data-review-due]')&&card().querySelector('[data-review-due]').getAttribute('data-review-due')==='2',card()&&card().textContent);
 const stored=JSON.parse(localStorage.getItem(api.REVIEW_KEY)||'{}');
@@ -111,13 +112,13 @@ check('Einen Tag später ist auch die richtig beantwortete Frage wieder fällig'
 // ---------- 4) Erste Schritte verschwinden für erfahrene Spieler ----------
 const gc=document.createElement('div');document.body.appendChild(gc);const groot=createRoot(gc);
 act(()=>{groot.render(React.createElement(api.GuideCard,{guide:{intro:false,match:true,ranked:true,show:false},onIntro(){},onDaily(){},onRanked(){},onNoHearts(){}}))});
-check('Ab 5 Matches keine Erste-Schritte-Karte mehr',gc.textContent==='');
+check('Ab 5 Matches oder mit fertiger Einstufung keine Erste-Schritte-Karte mehr',gc.textContent==='');
 act(()=>{groot.render(React.createElement(api.GuideCard,{guide:{intro:true,match:true,ranked:true,show:true},onIntro(){},onDaily(){},onRanked(){},onNoHearts(){}}))});
 check('Alle 3 Schritte erledigt: Karte verschwindet',gc.textContent==='');
 
 // ---------- 5) Englisch ----------
 const EN=window.__EN_UI;
-const need=['Erste Schritte','Einstieg: 3 leichte Fragen','Ohne LP und ohne Risiko, zu deiner Rolle.','Erstes Match: Daily Run','Ein ganzes Spiel in 5 Phasen.','Platzierung: Ranked Match','Deine ersten Spiele um einen Rang.','Los','Fehler wiederholen','Wiederholung ({}/{})','Einstieg ({}/{})','{} Fragen fällig','{} Frage fällig','Deine Schwäche: {}','Alles wiederholt · nächste Runde {}','Wiederholung fertig','Alles richtig!','Fehler wiederholen · {}/{} richtig','gelernt','noch fällig','Richtige Fragen kommen später noch einmal, nach 1, 3 und 7 Tagen. Wer viermal richtig liegt, hat sie gelernt.','Einstieg geschafft! Als Nächstes: dein erster Daily Run.','Wellen','Teamkampf','Rotation','Reset & Gold','morgen','später heute','in {} Tagen'];
+const need=['Erste Schritte','Erste Schritte · {}/{}','3 leichte Fragen zum Einstieg','Erstes Match: Daily Run','Platzierung: Ranked Match','Schwäche: {}','Los','Fehler wiederholen','Wiederholung ({}/{})','Einstieg ({}/{})','{} Fragen fällig','{} Frage fällig','Deine Schwäche: {}','Alles wiederholt · nächste Runde {}','Wiederholung fertig','Alles richtig!','Fehler wiederholen · {}/{} richtig','gelernt','noch fällig','Richtige Fragen kommen später noch einmal, nach 1, 3 und 7 Tagen. Wer viermal richtig liegt, hat sie gelernt.','Einstieg geschafft! Als Nächstes: dein erster Daily Run.','Wellen','Teamkampf','Rotation','Reset & Gold','morgen','später heute','in {} Tagen'];
 const miss=need.filter(s=>EN[s]===undefined);
 check('Englisch: alle neuen Texte im Wörterbuch',miss.length===0,miss.join(' | '));
 console.error=oe;

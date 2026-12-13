@@ -57,7 +57,7 @@ const tile=m=>[...m.c.querySelectorAll('button')].find(b=>b.textContent.includes
 // ===== 1) Champion Mastery Modus =====
 seed();let app=mountEl(React.createElement(api.App));
 const t0=tile(app);
-check('Kachel heißt "Champion Mastery Modus" mit der Unterzeile "Trainiere gezielte Champion-Matchups und schalte Meisterschaftsstufen frei."',!!t0&&t0.textContent.includes('Champion Mastery Modus')&&t0.textContent.includes('Trainiere gezielte Champion-Matchups und schalte Meisterschaftsstufen frei.')&&/Stufe \d+/.test(t0.textContent));
+check('Kachel heißt "Champion Mastery Modus" mit kompakter Unterzeile "<Champion> – Stufe N · … MP · keine LP" (v31)',!!t0&&t0.textContent.includes('Champion Mastery Modus')&&/Stufe \d+ · [\d.]+ MP · keine LP/.test(t0.textContent));
 click(t0);
 const rc=app.c.querySelector('[data-ready-modal]');
 check('v26: Klick führt ohne Ready Check direkt in den Ladebildschirm; 0 Herzen genügen',!rc&&!!app.c.querySelector('[data-start-mastery]'));

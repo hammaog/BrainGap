@@ -195,8 +195,9 @@ window.__RANKED_EXTRA = {"lane":{"1":[["RL101","Die erste Welle trifft sich vor 
 Object.assign(window.__EN_UI, {"Level": "Level", "Beste Mastery": "Best mastery", "Stufe {}": "Level {1}", "Neue Liga": "New league", "Aufstieg": "Promotion", "Aufstieg: {}": "Promotion: {1}", "Eine neue Liga, neue Gegner. Deine Makro-Entscheidungen tragen dich weiter.": "A new league, new opponents. Your macro decisions carry you further.", "Eine Division weiter. Bleib dran, die nächste wartet schon.": "One division up. Keep going, the next one is already waiting."});
 Object.assign(window.__EN_UI, {"Klarer Sieg": "Clear win", "Knapper Sieg": "Narrow win", "Deutliche Niederlage": "Clear loss", "Übung starten": "Start practice"});   // v27
 Object.assign(window.__EN_UI, {"Diesen Namen hat schon jemand. Wähle einen anderen, damit du so in der Rangliste stehst.": "Someone already has this name. Pick another one to appear under it on the leaderboard."});   // v28
-Object.assign(window.__EN_UI, {"Erste Schritte": "First steps", "Einstieg: 3 leichte Fragen": "Warm-up: 3 easy questions", "Ohne LP und ohne Risiko, zu deiner Rolle.": "No LP and no risk, for your role.", "Erstes Match: Daily Run": "First match: Daily Run", "Ein ganzes Spiel in 5 Phasen.": "A whole game in 5 phases.", "Platzierung: Ranked Match": "Placement: Ranked Match", "Deine ersten Spiele um einen Rang.": "Your first games for a rank.", "Los": "Go", "Fehler wiederholen": "Review mistakes", "Wiederholung ({}/{})": "Review ({1}/{2})", "Einstieg ({}/{})": "Warm-up ({1}/{2})", "{} Fragen fällig": "{1} questions due", "{} Frage fällig": "{1} question due", "Deine Schwäche: {}": "Your weak spot: {1}", "Alles wiederholt · nächste Runde {}": "All caught up · next round {1}", "Wiederholung fertig": "Review done", "Alles richtig!": "All correct!", "Fehler wiederholen · {}/{} richtig": "Review mistakes · {1}/{2} correct", "gelernt": "learned", "noch fällig": "still due", "Richtige Fragen kommen später noch einmal, nach 1, 3 und 7 Tagen. Wer viermal richtig liegt, hat sie gelernt.": "Questions you got right come back after 1, 3 and 7 days. Get one right four times and it counts as learned.", "Einstieg geschafft! Als Nächstes: dein erster Daily Run.": "Warm-up done! Next up: your first Daily Run.", "Wellen": "Waves", "Teamkampf": "Teamfights", "Rotation": "Rotations", "Reset & Gold": "Resets & gold", "morgen": "tomorrow", "später heute": "later today", "in {} Tagen": "in {1} days"});   // v31: Fehler wiederholen, Erste Schritte</script>
+Object.assign(window.__EN_UI, {"Erste Schritte": "First steps", "Erste Schritte · {}/{}": "First steps · {1}/{2}", "3 leichte Fragen zum Einstieg": "3 easy warm-up questions", "Schwäche: {}": "Weak spot: {1}", "Erstes Match: Daily Run": "First match: Daily Run", "Platzierung: Ranked Match": "Placement: Ranked Match", "Los": "Go", "Fehler wiederholen": "Review mistakes", "Wiederholung ({}/{})": "Review ({1}/{2})", "Einstieg ({}/{})": "Warm-up ({1}/{2})", "{} Fragen fällig": "{1} questions due", "{} Frage fällig": "{1} question due", "Deine Schwäche: {}": "Your weak spot: {1}", "Alles wiederholt · nächste Runde {}": "All caught up · next round {1}", "Wiederholung fertig": "Review done", "Alles richtig!": "All correct!", "Fehler wiederholen · {}/{} richtig": "Review mistakes · {1}/{2} correct", "gelernt": "learned", "noch fällig": "still due", "Richtige Fragen kommen später noch einmal, nach 1, 3 und 7 Tagen. Wer viermal richtig liegt, hat sie gelernt.": "Questions you got right come back after 1, 3 and 7 days. Get one right four times and it counts as learned.", "Einstieg geschafft! Als Nächstes: dein erster Daily Run.": "Warm-up done! Next up: your first Daily Run.", "Wellen": "Waves", "Teamkampf": "Teamfights", "Rotation": "Rotations", "Reset & Gold": "Resets & gold", "morgen": "tomorrow", "später heute": "later today", "in {} Tagen": "in {1} days"});   // v31: Fehler wiederholen, Erste Schritte</script>
 Object.assign(window.__EN_UI, {"Liga {} · nur {}-Szenarien": "League {1} · {2} scenarios only", "nach Note": "by grade", "für": "for", "nur bei Niederlage": "only on a loss", "· keine LP, zählt für die Einstufung": "· no LP, counts toward placement", "5v5-Match · 5 Phasen": "5v5 match · 5 phases", "{} Einzelfragen": "{1} single questions", "Rolle:": "Role:", "Bestätige deinen Champion.": "Confirm your champion.", "Dein Mastery-Champion steht fest, bestätige ihn für das Matchup.": "Your mastery champion is locked in, confirm it for the matchup.", "Oder einen anderen Champion wählen:": "Or pick another champion:", "Die 10 bleiben alle 5 Phasen gleich.": "These 10 stay the same for all 5 phases."});
+Object.assign(window.__EN_UI, {"Tages-Match für alle · 5 Phasen": "Daily match for everyone · 5 phases", "5 Phasen · LP und Mastery": "5 phases · LP and mastery", "Ohne LP-Risiko": "No LP risk", " MP · keine LP": " MP · no LP", "MP · keine LP": "MP · no LP"});
 <script type="text/babel">
 const { useState, useEffect, useRef, useMemo } = React;
 
@@ -7065,62 +7066,56 @@ function ModeInfo({ mode, onClose }) {
 }
 
 // Erste Schritte (v31): neue Spieler bekommen eine klare Reihenfolge statt 4 Modi auf einmal. Nichts ist gesperrt, die Karte führt nur.
+// Kompakt in einer Zeile (die Startseite soll ohne Scrollen auskommen): aktueller Schritt, drei Punkte für den Fortschritt, Los-Knopf.
 function GuideCard({ guide, locked, onIntro, onDaily, onRanked, onNoHearts }) {
   if (!guide || !guide.show) return null;
   const steps = [
-    ['brain', 'Einstieg: 3 leichte Fragen', 'Ohne LP und ohne Risiko, zu deiner Rolle.', guide.intro, onIntro],
-    ['calendar', 'Erstes Match: Daily Run', 'Ein ganzes Spiel in 5 Phasen.', guide.match, locked ? onNoHearts : onDaily],
-    ['swords', 'Platzierung: Ranked Match', 'Deine ersten Spiele um einen Rang.', guide.ranked, locked ? onNoHearts : onRanked],
+    ['brain', '3 leichte Fragen zum Einstieg', guide.intro, onIntro],
+    ['calendar', 'Erstes Match: Daily Run', guide.match, locked ? onNoHearts : onDaily],
+    ['swords', 'Platzierung: Ranked Match', guide.ranked, locked ? onNoHearts : onRanked],
   ];
-  const cur = steps.findIndex(st => !st[3]);
+  const cur = steps.findIndex(st => !st[2]);
   if (cur < 0) return null;
-  const done = steps.filter(st => st[3]).length;
+  const [ic, title, , go] = steps[cur];
   return (
-    <section data-guide="true" aria-label="Erste Schritte" className="hx-card shrink-0 rounded-xl border border-[#0AC8B9]/60 p-3 flex flex-col gap-2 shadow-[0_0_12px_rgba(10,200,185,.18)]">
-      <div className="flex items-center gap-2">
-        <Icon n="map" size={20} className="text-[#0AC8B9]" />
-        <span className="flex-1 font-serif font-extrabold text-white">Erste Schritte</span>
-        <span className="text-xs text-slate-400 tabular-nums">{`${done} / ${steps.length}`}</span>
-      </div>
-      <ol className="flex flex-col gap-1">
-        {steps.map(([ic, title, sub, ok, go], i) => (
-          <li key={i} data-guide-step={i + 1} data-done={ok ? 'true' : 'false'} className={`flex items-center gap-2.5 rounded-lg px-2 py-1 ${i === cur ? 'bg-[#0AC8B9]/10' : ''}`}>
-            <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full border ${ok ? 'border-[#0AC8B9] bg-[#0AC8B9] text-[#010A13]' : i === cur ? 'border-[#0AC8B9] text-[#0AC8B9]' : 'border-slate-600 text-slate-400'}`}>
-              <Icon n={ok ? 'check' : ic} size={15} />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className={`block text-sm font-bold leading-tight ${ok ? 'text-slate-400 line-through' : i === cur ? 'text-white' : 'text-slate-400'}`}>{title}</span>
-              {i === cur && <span className="block text-xs leading-snug text-slate-300">{sub}</span>}
-            </span>
-            {i === cur && <button type="button" data-guide-go="true" onClick={go} className="min-h-[44px] shrink-0 rounded-lg bg-[#0AC8B9] px-4 font-serif text-sm font-extrabold text-[#010A13] active:scale-[.97]">Los</button>}
-          </li>
-        ))}
-      </ol>
+    <section data-guide="true" data-guide-cur={cur + 1} aria-label="Erste Schritte" className="hx-card shrink-0 flex items-center gap-3 rounded-xl border border-[#0AC8B9]/60 px-3 py-2 shadow-[0_0_12px_rgba(10,200,185,.18)]">
+      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-[#0AC8B9] text-[#0AC8B9]"><Icon n={ic} size={18} /></span>
+      <span className="min-w-0 flex-1">
+        <span className="flex items-center gap-2">
+          <span className="text-xs font-bold text-[#0AC8B9]">{`Erste Schritte · ${cur + 1}/${steps.length}`}</span>
+          <span className="flex items-center gap-1" aria-hidden="true">
+            {steps.map((st, i) => <span key={i} data-guide-step={i + 1} data-done={st[2] ? 'true' : 'false'} className={`h-2 w-2 rounded-full ${st[2] ? 'bg-[#0AC8B9]' : i === cur ? 'border border-[#0AC8B9]' : 'bg-slate-600'}`} />)}
+          </span>
+        </span>
+        <span className="block truncate text-sm font-bold leading-tight text-white">{title}</span>
+      </span>
+      <button type="button" data-guide-go={cur + 1} onClick={go} className="min-h-[44px] shrink-0 rounded-lg bg-[#0AC8B9] px-4 font-serif text-sm font-extrabold text-[#010A13] active:scale-[.97]">Los</button>
     </section>
   );
 }
 const reviewWhen = ts => { const d = Math.ceil((ts - Date.now()) / DAY_MS); return d <= 0 ? 'später heute' : d === 1 ? 'morgen' : `in ${d} Tagen`; };
-// Fehler wiederholen (v31): erscheint, sobald eine Frage falsch war. Zeigt fällige Fragen und das schwächste Thema.
+// Fehler wiederholen (v31): erscheint, sobald eine Frage falsch war. Zeigt fällige Fragen und das schwächste Thema, kompakt in einer Zeile.
 function ReviewCard({ review, onReview }) {
   if (!review || !review.total) return null;
   const due = review.due;
   return (
     <button type="button" data-review-card="true" onClick={due ? onReview : undefined} aria-disabled={!due}
-      className={`min-h-[44px] shrink-0 flex items-center gap-3 rounded-xl border hx-card px-3 py-2.5 text-left transition active:scale-[.98] ${due ? 'border-[#C89B3C]/70 hover:border-[#0AC8B9]' : 'border-[#C89B3C]/30'}`}>
+      className={`min-h-[44px] shrink-0 flex items-center gap-3 rounded-xl border hx-card px-3 py-2 text-left transition active:scale-[.98] ${due ? 'border-[#C89B3C]/70 hover:border-[#0AC8B9]' : 'border-[#C89B3C]/30'}`}>
       <span className="relative shrink-0">
-        <Icon n={REVIEW_TOPIC_ICON[review.weak] || 'brain'} size={28} className="text-[#C89B3C]" />
+        <Icon n={REVIEW_TOPIC_ICON[review.weak] || 'brain'} size={26} className="text-[#C89B3C]" />
         {due > 0 && <span data-review-due={due} className="absolute -right-2 -top-2 grid h-5 min-w-[20px] place-items-center rounded-full bg-[#FF6B7D] px-1 text-xs font-black text-[#010A13] tabular-nums">{due}</span>}
       </span>
       <span className="min-w-0 flex-1">
         <span className="block font-serif font-extrabold leading-tight text-white">Fehler wiederholen</span>
-        <span className="block text-xs text-gray-300">{due ? `${due} ${due === 1 ? 'Frage fällig' : 'Fragen fällig'}` : `Alles wiederholt · nächste Runde ${reviewWhen(review.next)}`}</span>
-        {review.weak && <span data-review-weak={review.weak} className="block text-xs text-[#C89B3C]">{`Deine Schwäche: ${review.weak}`}</span>}
+        <span className="block truncate text-xs text-gray-300">
+          <span>{due ? `${due} ${due === 1 ? 'Frage fällig' : 'Fragen fällig'}` : `Alles wiederholt · nächste Runde ${reviewWhen(review.next)}`}</span>
+          {review.weak && <><span aria-hidden="true">{' · '}</span><span data-review-weak={review.weak} className="text-[#C89B3C]">{`Schwäche: ${review.weak}`}</span></>}
+        </span>
       </span>
       {due > 0 && <Icon n="play" size={18} className="shrink-0 text-[#0AC8B9]" />}
     </button>
   );
 }
-
 function Dashboard({ rank, placement, hearts, profile, mastery, xp, quests, friends, shieldUntil, isVip, onDaily, onRanked, onPractice, onMastery, onNoHearts, onInfo, onHeartAd, onShieldAd, onIcon, review, onReview, guide, onIntro }) {
   const locked = hearts < 1;   // ohne Herzen sind Daily und Ranked gesperrt, Mastery vergibt nur MP und braucht kein Herz
   const { mp: mpNow, level: lvNow } = masteryOf(mastery, profile.champion);
@@ -7128,12 +7123,13 @@ function Dashboard({ rank, placement, hearts, profile, mastery, xp, quests, frie
   const unr = !!(placement && !placement.done);   // Unranked: Platzierungsspiele laufen
   const tier = unr ? 'Unranked' : tierOf(rank.step), cls = RANK_ICON[tier].cls;   // eine Farbquelle für Emblem, Text, Rahmen und Balken
   const pct = Math.min(100, rank.lp);
+  const guideActive = !!(guide && guide.show && !(guide.intro && guide.match && guide.ranked));
   return (
-    <div className="hx-stagger flex-1 overflow-y-auto p-4 flex flex-col gap-4">
-      <div className="hx-card hx-corners isolate rounded-xl border p-3 flex flex-col gap-3" style={{ borderColor: 'var(--line)' }} data-dash-card="true">
+    <div className="hx-stagger flex-1 overflow-y-auto p-4 flex flex-col gap-3">
+      <div className="hx-card hx-corners isolate rounded-xl border p-3 flex flex-col gap-2" style={{ borderColor: 'var(--line)' }} data-dash-card="true">
         <span className={`hx-glow ${cls}`} aria-hidden="true" />
         <div className="flex items-center gap-3">
-          <SummonerIcon id={profile.icon != null ? profile.icon : ICON_IDS[0]} name={profile.name} className="w-14 h-14" onClick={onIcon} vip={!!isVip} />
+          <SummonerIcon id={profile.icon != null ? profile.icon : ICON_IDS[0]} name={profile.name} className="w-12 h-12" onClick={onIcon} vip={!!isVip} />
           <div className="flex-1 min-w-0">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1"><span className="truncate font-bold">{profile.name}</span>{isVip && <VipBadge />}<StreakBadge n={profile.winStreak || 0} /></div>
             <XpBar xp={xp} />
@@ -7162,7 +7158,7 @@ function Dashboard({ rank, placement, hearts, profile, mastery, xp, quests, frie
 
       <GuideCard guide={guide} locked={locked} onIntro={onIntro} onDaily={onDaily} onRanked={onRanked} onNoHearts={onNoHearts} />
       {FEATURES.social && <FriendsOnline friends={friends} />}
-      <MissionsTile quests={quests} onOpen={() => setMissionsOpen(true)} />
+      {!guideActive && <MissionsTile quests={quests} onOpen={() => setMissionsOpen(true)} />}   {/* v31: solange die Erste-Schritte-Karte da ist, ersetzt sie die Missionen (weniger Scrollen) */}
       {FEATURES.monetization && !isVip && <ShieldCard shieldUntil={shieldUntil} onWatch={onShieldAd} />}
 
       {locked && (
@@ -7175,32 +7171,31 @@ function Dashboard({ rank, placement, hearts, profile, mastery, xp, quests, frie
       <ReviewCard review={review} onReview={onReview} />
       <div className="grid grid-cols-2 gap-2">
         <ModeCard wrap="col-span-2" onClick={locked ? onNoHearts : onDaily} locked={locked} onInfo={() => onInfo('daily')} label="Daily Run"
-          cls="flex items-center gap-3 rounded-xl border border-[#0AC8B9]/60 hx-card px-4 py-3.5 text-left shadow-[0_0_12px_rgba(10,200,185,.18)] transition hover:border-[#0AC8B9] active:scale-[.98]">
+          cls="flex items-center gap-3 rounded-xl border border-[#0AC8B9]/60 hx-card px-4 py-2.5 text-left shadow-[0_0_12px_rgba(10,200,185,.18)] transition hover:border-[#0AC8B9] active:scale-[.98]">
           <Icon n="calendar" size={28} className="text-[#0AC8B9]" />
           <span className="pr-8">
             <span className="block font-serif text-lg font-extrabold leading-tight text-white">Daily Run</span>
-            <span className="block text-xs text-[#0AC8B9]">Das Tages-Match für alle Spieler, 5 Phasen.</span>
+            <span className="block text-xs text-[#0AC8B9]">Tages-Match für alle · 5 Phasen</span>
           </span>
         </ModeCard>
         <ModeCard onClick={locked ? onNoHearts : onRanked} locked={locked} onInfo={() => onInfo('ranked')} label="Ranked Match" infoCls="bg-[#010A13]/25 text-[#010A13]"
           cls="hx-shine hx-press flex flex-col gap-1.5 rounded-xl bg-gradient-to-b from-[#E0B552] to-[#C89B3C] p-3 text-left text-[#010A13] shadow-[0_0_16px_rgba(200,155,60,.5)] transition hover:brightness-110 active:scale-[.98]">
           <Icon n="swords" size={26} />
           <span className="font-serif font-extrabold leading-tight">Ranked Match</span>
-          <span className="text-xs font-semibold text-[#010A13]/70">Ready Check, Gameplan und 5 Phasen um LP und Mastery.</span>
+          <span className="text-xs font-semibold text-[#010A13]/70">5 Phasen · LP und Mastery</span>
         </ModeCard>
         <ModeCard onClick={onPractice} onInfo={() => onInfo('practice')} label="Übungsmodus"
           cls="flex flex-col gap-1.5 rounded-xl border border-[#C89B3C]/40 hx-card p-3 text-left transition hover:border-[#0AC8B9] active:scale-[.98]">
           <Icon n="target" size={26} className="text-[#0AC8B9]" />
           <span className="font-serif font-extrabold text-white leading-tight">Übungsmodus</span>
-          <span className="text-xs text-gray-400">Üben ohne LP-Risiko, mit wechselnden Champions.</span>
+          <span className="text-xs text-gray-400">Ohne LP-Risiko</span>
         </ModeCard>
         <ModeCard wrap="col-span-2" onClick={onMastery} onInfo={() => onInfo('mastery')} label="Champion Mastery Modus"
           cls="flex items-center gap-3 rounded-xl border border-[#C89B3C]/40 hx-card px-3 py-2.5 text-left transition hover:border-[#0AC8B9] active:scale-[.98]">
           <ChampAvatar name={profile.champion || 'Heimerdinger'} className="w-10 h-10" />
           <span className="min-w-0 pr-8">
             <span className="block font-serif font-extrabold leading-tight text-white">Champion Mastery Modus</span>
-            <span className="block text-xs leading-snug text-gray-400">Trainiere gezielte Champion-Matchups und schalte Meisterschaftsstufen frei.</span>
-            <span className="mt-0.5 block truncate text-xs text-[#C89B3C]">{champLabel(profile.champion)} – Stufe {lvNow} · {mpNow.toLocaleString('de-DE')} MP · nur MP, keine LP</span>
+            <span className="block truncate text-xs text-[#C89B3C]">{champLabel(profile.champion)} – Stufe {lvNow} · {mpNow.toLocaleString('de-DE')} MP · keine LP</span>
           </span>
         </ModeCard>
       </div>
@@ -10569,7 +10564,7 @@ const reviewWeakness = r => {   // Schwäche = Thema mit den meisten Fehlern (ab
 };
 const reviewNextDue = r => r.items.reduce((m, e) => Math.min(m, e.due), Infinity);
 
-const INTRO_KEY = 'braingap.intro', INTRO_LENGTH = 3, GUIDE_MAX_MATCHES = 5;   // Erste Schritte: verschwinden nach 3 erledigten Schritten oder spätestens nach 5 Matches
+const INTRO_KEY = 'braingap.intro', INTRO_LENGTH = 3, GUIDE_MAX_MATCHES = 5;   // Erste Schritte: verschwinden nach 3 erledigten Schritten, spätestens nach 5 Matches und nie bei eingestuften Spielern
 const SEEN_RANKED_KEY = 'braingap_seen_ranked';
 const SeenRanked = (() => {
   const read = () => { try { const o = JSON.parse(localStorage.getItem(SEEN_RANKED_KEY) || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (err) { return {}; } };
@@ -12124,7 +12119,7 @@ function App() {
             onDaily={playDaily} onRanked={() => setRankedOpen(true)} onPractice={() => setSetupOpen(true)} onMastery={playMastery} onInfo={setInfoMode}
             onNoHearts={() => setHeartsOpen(true)} onHeartAd={() => setAd({ kind: 'heart' })} onShieldAd={() => setAd({ kind: 'shield' })} onIcon={() => setIconOpen(true)}
             review={{ due: reviewDue(review).length, total: review.items.length, weak: reviewWeakness(review), next: reviewNextDue(review), learned: review.learned || 0 }} onReview={startReview}
-            guide={{ intro: introDone, match: matchCount > 0, ranked: placement.played > 0 || placement.done, show: matchCount < GUIDE_MAX_MATCHES }} onIntro={playIntro} />}
+            guide={{ intro: introDone, match: matchCount > 0, ranked: placement.played > 0 || placement.done, show: matchCount < GUIDE_MAX_MATCHES && !placement.done }} onIntro={playIntro} />}
           {screen === 'board' && <Leaderboard rank={rank} placement={placement} profile={profile} friends={friends} cloud={cloud} onAuth={() => setAuthOpen(true)} isVip={vipOn} ranked={ranked} />}
           {screen === 'profile' && <Profile profile={profile} rank={rank} placement={placement} mastery={mastery} friends={friends} history={history} xp={xp} shieldUntil={shieldUntil}
             onChange={updateProfile} onLogout={logout} onIcon={() => setIconOpen(true)} onShieldAd={() => setAd({ kind: 'shield' })}
