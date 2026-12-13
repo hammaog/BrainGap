@@ -63,5 +63,26 @@ Läuft etwas schief, bricht die ganze Migration ab (`begin … commit`) und es �
 ## Bekannte Restrisiken (nicht Teil dieser Migration)
 
 1. **`save_data` ist für eingeloggte Nutzer weiter von allen lesbar.** Der Client lädt die eigene Zeile mit `select *`, deshalb kann man die Spalte für `authenticated` nicht sperren, ohne den Client zu ändern. Lösung später: Rangliste über eine eigene View (`leaderboard`) laden und `save_data` dann für fremde Zeilen sperren.
-2. **Ranglisten-Werte sind vom Client fälschbar.** `lp`, `rank_tier` usw. schreibt der Client selbst. Wer die API direkt anspricht, kann sich hochsetzen. Echter Schutz bräuchte serverseitige Berechnung (Edge Function).
+2. **Ranglisten-Werte kommen vom Client.** `lp`, `rank_tier` usw. schreibt der Client selbst. Seit der Migration `20261213000000_profiles_lp_guard.sql` bremst ein Trigger das aus (Abschnitt unten): kein Sprung auf Platz 1 mehr, höchstens so schnell wie ein sehr guter Spieler. Vollständiger Schutz bräuchte serverseitige Wertung (Edge Function mit den Lösungen).
 3. **Konto löschen** (DSGVO Art. 17) geht für Nutzer nicht selbst. Löschungen aktuell nur über das Dashboard/`service_role`.
+
+## LP-Bremse (Migration `20261213000000_profiles_lp_guard.sql`)
+
+Ein Trigger `profiles_z_guard_rank` prüft jedes Insert und Update, das von einem Client (`anon`, `authenticated`) kommt. Zu viel LP wird abgeschnitten, nicht abgelehnt, damit der Sync der App nicht hängen bleibt. Weil die App bei jedem Sync ihren ganzen lokalen Stand schickt, holt ein echter Spieler einen abgeschnittenen Rest über die nächsten Syncs nach.
+
+| Regel | Wert |
+|---|---|
+| LP pro Sync | höchstens 40 + 20 je Minute seit dem letzten Sync (ein Match bringt höchstens +28) |
+| LP-Budget | höchstens 600 auf Vorrat, füllt sich mit 25 pro Stunde (also höchstens 600 LP am Tag) |
+| Startrang nach der Platzierung | frei bis zu dem Rang, den die Platzierungssiege ergeben (0 Siege Iron 1 … 3 Siege Gold 4), nur einmal pro Konto |
+| Spielzähler (`ranked_*`, `placement_*`) | pro Sync höchstens +1 und +1 je 2 Minuten, Platzierung 0 bis 3, Siege nie über Spielen |
+| `rank_tier` | wird aus `lp` neu berechnet (Funktion `bg_rank_name`), Unranked hat immer 0 LP |
+| Senken | immer erlaubt (Niederlage, Fortschritt zurücksetzen) |
+
+Neue Server-Spalten `lp_budget`, `lp_budget_at`, `placement_used`: Clients haben kein Schreibrecht darauf. Bestehende eingestufte Konten bekommen `placement_used = true`.
+
+`service_role` und der SQL-Editor (`postgres`) sind nicht betroffen, dort lassen sich LP weiter frei setzen.
+
+**Einspielen**: wie oben im SQL-Editor, Datei komplett einfügen, *Run*. Rückgängig machen: `drop trigger profiles_z_guard_rank on public.profiles;`
+
+**Getestet**: lokal mit PostgreSQL 16 und nachgebauten Rollen (`supabase/tests/profiles_lp_guard_test.sql`, läuft in `run_local.sh`), zusammen mit den bisherigen RLS- und Kontakt-Tests.
