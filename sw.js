@@ -16,7 +16,7 @@
  */
 'use strict';
 
-const VERSION = 'v28';
+const VERSION = 'v29';
 const CORE_CACHE = `braingap-core-${VERSION}`;
 const ASSET_CACHE = `braingap-assets-${VERSION}`;
 const NAV_TIMEOUT_MS = 4000;
@@ -31,9 +31,9 @@ const PAGE_ASSETS = ['./', 'index.html', 'manifest.json'];
 const ICON_ASSETS = ['icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
 // Vom Build erzeugt: gehashte Dateien aus der index.html (Pflicht beim Installieren)
 const BUILD_ASSETS = [
-  "assets/app.41ecc985c3.css",
-  "assets/data.c273646aee.js",
-  "assets/app.c426571dd2.js",
+  "assets/app.3f9d34b01c.css",
+  "assets/data.b014a283de.js",
+  "assets/app.8a9bf83fae.js",
   "assets/cinzel-latin-wght-normal.09941fb1c1.woff2"
 ];
 const CORE_ASSETS = [...PAGE_ASSETS, ...ICON_ASSETS];
