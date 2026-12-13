@@ -80,7 +80,7 @@ In GitHub Actions gibt es nach jedem Lauf unter „Artifacts“ die Screenshots 
 ## Offene Punkte (nicht geprüft)
 
 - Impressum und Datenschutz in der App haben noch 16 Platzhalter und sind rechtlich nicht geprüft.
-- Supabase: `is_vip` ist für Clients noch nicht per Row-Level-Security schreibgeschützt, die Spalte `lang` fehlt (`ALTER TABLE profiles ADD COLUMN lang text DEFAULT 'de'`). Eingeloggte Nutzer können Spielstände anderer lesen und die eigenen LP hochsetzen (Rangliste manipulierbar).
+- Supabase: Row-Level-Security, `is_vip`-Schutz und `lang` sind live. LP kommen weiter vom Client, ein Trigger bremst sie aber auf das Tempo eines sehr guten Spielers (höchstens 600 LP am Tag, siehe [docs/supabase-profiles-rls.md](docs/supabase-profiles-rls.md)). Eingeloggte Nutzer können `save_data` anderer lesen.
 - Die Coaching-Texte sind nicht von einem erfahrenen LoL-Coach geprüft.
 - Auf einem echten Handy getestet: noch nicht. Der Smoke-Test ist ein echter Browser, aber kein Handy.
 - Die 51 alten Match-Vorlagen (`MV2`) und die 257 alten `RUNS`-Szenarien sind nicht nach den v20-Qualitätsregeln überarbeitet.
