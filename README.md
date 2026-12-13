@@ -17,7 +17,7 @@ Das Repo hat zwei Teile: das **Hauptverzeichnis** ist die fertige App, die ausge
 | `vercel.json` | sagt Vercel, dass es nichts installieren oder bauen soll, sondern das Hauptverzeichnis ausliefert |
 | `source/braingap-source.html` | **der Quelltext**: Stile, Wörterbuch DE→EN, Szenario-Bank und der ganze React-Code (JSX) in einer Datei |
 | `source/build/` | Build-Skript (esbuild + Tailwind), Service-Worker-Vorlage |
-| `source/tests/` | 61 Test-Suiten (jsdom, laufen ohne Browser) |
+| `source/tests/` | 64 Test-Suiten (jsdom, laufen ohne Browser) |
 | `scripts/` | Test-Runner, Prüfungen, Release, Browser-Smoke-Test |
 | `.github/workflows/ci.yml` | führt bei jedem Push und Pull Request alles aus |
 
