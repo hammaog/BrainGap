@@ -87,7 +87,7 @@ const wrap=anc.find(e=>/overflow-y-auto/.test(e.className||''));
 check('Container: flex-1, min-h-0, volle Breite, keine feste Höhe',!!wrap&&/flex-1/.test(wrap.className)&&/min-h-0/.test(wrap.className)&&/w-full/.test(wrap.className)&&!/\bh-(screen|\[)/.test(wrap.className),wrap&&wrap.className);
 const grid=m.c.querySelector('button[data-pick]').parentElement;
 const pool=Object.keys(api.ROLE_POOL.Midlane);
-check('Champion-Kacheln: Raster 4 Spalten (ab sm 5), zentriert, alle '+pool.length+' Champions des Pools sofort im DOM',/grid-cols-4/.test(grid.className)&&/sm:grid-cols-5/.test(grid.className)&&/justify-items-center/.test(grid.className)&&m.c.querySelectorAll('button[data-pick]').length===pool.length,m.c.querySelectorAll('button[data-pick]').length+'/'+pool.length);
+check('Champion-Kacheln (v29): waagerechte Reihe statt Raster, dein Champion groß darüber, alle '+pool.length+' Champions des Pools sofort im DOM',/overflow-x-auto/.test(grid.className)&&grid.hasAttribute('data-pick-row')&&m.c.querySelectorAll('button[data-pick]').length===pool.length,m.c.querySelectorAll('button[data-pick]').length+'/'+pool.length);
 check('Inhalt begrenzt und zentriert (max-w-[400px], mx-auto)',/max-w-\[400px\]/.test(grid.parentElement.className)&&/mx-auto/.test(grid.parentElement.className));
 check('Rahmen exakt so hoch wie der Bildschirm (h-[min(100dvh,820px)]), Inhalt scrollt intern',/h-\[min\(100dvh,820px\)\]/.test(m.c.firstElementChild.className)&&!/min-h-\[min/.test(m.c.firstElementChild.className),m.c.firstElementChild.className.slice(0,140));
 // Weitere Schritte starten ebenfalls oben und bleiben im Fluss

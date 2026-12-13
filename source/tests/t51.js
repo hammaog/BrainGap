@@ -75,8 +75,8 @@ check('v26: Zeitablauf kostet Gold, aber nie ein Leben (kein KDA-Badge, HUD blei
 const SRC0=fs.readFileSync(process.argv[2],"utf8");
 const HEAD=SRC0.slice(0,SRC0.indexOf('<script src'));
 check('Header (Dashboard und Szenario): kein LangToggle mehr im Quelltext der Header',!/<Hearts n=\{hearts\} \/><LangToggle/.test(SRC0)&&!/<LangToggle \/><SoundToggle/.test(SRC0)&&(SRC0.match(/<LangToggle/g)||[]).length===1);
-check('Szenario-Kopfzeile: Glossar- und Home-Button mindestens 44x44 px, Icons 21 px',(SRC0.match(/h-\[44px\] w-\[44px\] min-h-\[44px\] min-w-\[44px\]/g)||[]).length===2&&/<Icon n="book" size=\{21\}/.test(SRC0)&&/<Icon n="home" size=\{21\}/.test(SRC0));
-check('Szenario-Kopfzeile: der Titel (Zeit • Phase) bleibt flexibel und bricht um statt abgeschnitten zu werden (v26)',/inline-flex min-w-0 shrink items-center/.test(SRC0)&&/min-w-0 text-sm font-bold leading-tight \[overflow-wrap:anywhere\]" data-scenario-tag="true">\{tag\}/.test(SRC0));
+check('Szenario-Kopfzeile: Glossar-, Poro-Coach- (v29) und Home-Button mindestens 44x44 px, Icons 21 px',(SRC0.match(/h-\[44px\] w-\[44px\] min-h-\[44px\] min-w-\[44px\]/g)||[]).length===3&&/<Icon n="book" size=\{21\}/.test(SRC0)&&/<Icon n="home" size=\{21\}/.test(SRC0));
+check('Szenario-Kopfzeile: der Titel (Zeit • Phase) bleibt flexibel und bricht um statt abgeschnitten zu werden (v26)',/inline-flex min-w-0 shrink items-center/.test(SRC0)&&/min-w-0 text-xs font-bold leading-tight \[overflow-wrap:anywhere\]" data-scenario-tag="true">\{tag\}/.test(SRC0));
 check('Tab-Bar: Icons 24 px und Touch-Bereich mindestens 60 px hoch',/min-h-\[60px\] py-2\.5 flex flex-col items-center justify-center/.test(SRC0)&&/<Icon n=\{ic\} size=\{24\}/.test(SRC0));
 check('PWA: Manifest relativ verlinkt',/<link rel="manifest" href="manifest\.json">/.test(HEAD));
 check('PWA: iOS-Meta-Tags (capable, translucent Statusleiste, Titel BrainGap)',/<meta name="apple-mobile-web-app-capable" content="yes">/.test(HEAD)&&/<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">/.test(HEAD)&&/<meta name="apple-mobile-web-app-title" content="BrainGap">/.test(HEAD));
