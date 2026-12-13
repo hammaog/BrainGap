@@ -16,7 +16,7 @@
  */
 'use strict';
 
-const VERSION = 'v30';
+const VERSION = 'v31';
 const CORE_CACHE = `braingap-core-${VERSION}`;
 const ASSET_CACHE = `braingap-assets-${VERSION}`;
 const NAV_TIMEOUT_MS = 4000;
@@ -33,7 +33,7 @@ const ICON_ASSETS = ['icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
 const BUILD_ASSETS = [
   "assets/app.3f9d34b01c.css",
   "assets/data.bd40fbfad1.js",
-  "assets/app.866388d4c9.js",
+  "assets/app.1ceed70668.js",
   "assets/cinzel-latin-wght-normal.09941fb1c1.woff2"
 ];
 const CORE_ASSETS = [...PAGE_ASSETS, ...ICON_ASSETS];
