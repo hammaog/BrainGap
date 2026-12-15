@@ -139,7 +139,7 @@ check('Wahrheitsabgleich: alle '+keys66.length+' Speicher-Schlüssel des Codes s
 const PROD66=[fs.readFileSync(DIR66+'/index.html','utf8'),...fs.readdirSync(DIR66+'/assets').map(f=>fs.readFileSync(DIR66+'/assets/'+f,'utf8'))].join('\n');
 const CDN66=['cdn.tailwindcss.com','cdnjs.cloudflare.com','cdn.jsdelivr.net','unpkg.com','fonts.googleapis.com'];
 check('Wahrheitsabgleich (Produktions-Build): kein CDN mehr in index.html, JS, CSS und Daten; die Erklärung nennt keinen CDN-Anbieter und erklärt den Code als vollständig vom eigenen Server',CDN66.every(h=>!PROD66.includes(h))&&CDN66.every(h=>!pt2.includes(h))&&/vollständig von unserem eigenen Server/.test(pt2),CDN66.filter(h=>PROD66.includes(h)||pt2.includes(h)).join());
-check('Wahrheitsabgleich: die weiterhin geladenen Bild-Hosts (ddragon, communitydragon) stehen in der Erklärung, Supabase als Dienstleister',['ddragon.leagueoflegends.com','raw.communitydragon.org'].every(h=>PROD66.includes(h)&&pt2.includes(h))&&/Supabase/.test(pt2));
+check('Wahrheitsabgleich: der weiterhin geladene Bild-Host (ddragon) steht in der Erklärung, CommunityDragon weder im Code noch in der Erklärung (v33), Supabase als Dienstleister',PROD66.includes('ddragon.leagueoflegends.com')&&pt2.includes('ddragon.leagueoflegends.com')&&!PROD66.includes('communitydragon')&&!pt2.includes('communitydragon')&&/Supabase/.test(pt2));
 check('Wahrheitsabgleich: es gibt tatsächlich keine Werbe- oder Analyse-Skripte im Code',!/adsbygoogle|googletag|gtag\(|google-analytics|hotjar|sentry|facebook\.net/.test(SRC66));
 // ===== 4) Zweisprachigkeit =====
 click(pm.querySelector('[data-legal-close]'));api.setLangGlobal('en');api.flushDom();

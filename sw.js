@@ -16,7 +16,7 @@
  */
 'use strict';
 
-const VERSION = 'v32';
+const VERSION = 'v33';
 const CORE_CACHE = `braingap-core-${VERSION}`;
 const ASSET_CACHE = `braingap-assets-${VERSION}`;
 const NAV_TIMEOUT_MS = 4000;
@@ -32,9 +32,19 @@ const ICON_ASSETS = ['icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
 // Vom Build erzeugt: gehashte Dateien aus der index.html (Pflicht beim Installieren)
 const BUILD_ASSETS = [
   "assets/app.720b2588a8.css",
-  "assets/data.393f364ebc.js",
-  "assets/app.638bf67083.js",
-  "assets/cinzel-latin-wght-normal.09941fb1c1.woff2"
+  "assets/data.df38494984.js",
+  "assets/app.f084b7cff8.js",
+  "assets/cinzel-latin-wght-normal.09941fb1c1.woff2",
+  "assets/emblem-iron.dea4923903.webp",
+  "assets/emblem-bronze.8ddfee1ae8.webp",
+  "assets/emblem-silver.101a3eb231.webp",
+  "assets/emblem-gold.155fb11b15.webp",
+  "assets/emblem-platinum.1200d0cc3e.webp",
+  "assets/emblem-emerald.964939a9dc.webp",
+  "assets/emblem-diamond.b4f441ec73.webp",
+  "assets/emblem-master.b78021f514.webp",
+  "assets/emblem-grandmaster.ee8a5b4914.webp",
+  "assets/emblem-challenger.7da8903156.webp"
 ];
 const CORE_ASSETS = [...PAGE_ASSETS, ...ICON_ASSETS];
 const BUILD_HREFS = new Set(BUILD_ASSETS.map(abs));
