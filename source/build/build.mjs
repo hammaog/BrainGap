@@ -60,7 +60,16 @@ fs.writeFileSync(path.join(WORK, 'main.js'), mainProd); fs.writeFileSync(path.jo
 const common = { bundle: true, minify: true, target: 'es2019', format: 'iife', loader: { '.jsx': 'jsx' }, jsx: 'transform', jsxFactory: 'React.createElement', jsxFragment: 'React.Fragment',
   define: { 'process.env.NODE_ENV': '"production"' }, legalComments: 'none', logLevel: 'warning', charset: 'utf8', absWorkingDir: ROOT };
 const prod = await esbuild.build({ ...common, entryPoints: [path.join(WORK, 'main.js')], write: false });
-const appJs = prod.outputFiles[0].text;
+// Rang-Embleme (offizielle Riot-Dateien aus source/emblems): 'assets/emblems/<tier>.webp' im Code wird zu einer gehashten Datei in assets/
+const EMB_DIR = path.join(ROOT, '..', 'emblems');
+const emblems = [];   // { src, name, buf }
+const appJsRaw = prod.outputFiles[0].text;
+const appJs = appJsRaw.replace(/assets\/emblems\/([a-z]+)\.webp/g, (m, n) => {
+  const fp = path.join(EMB_DIR, n + '.webp'); must(fs.existsSync(fp), 'Rang-Emblem fehlt: ' + fp);
+  let e = emblems.find(x => x.src === n);
+  if (!e) { const buf = fs.readFileSync(fp); e = { src: n, name: `emblem-${n}.${hash(buf)}.webp`, buf }; emblems.push(e); }
+  return 'assets/' + e.name;
+});
 await esbuild.build({ ...common, entryPoints: [path.join(WORK, 'main-test.js')], outfile: path.join(OUT_TEST, 'app.js'), external: ['react', 'react-dom', 'react-dom/client'] });
 fs.writeFileSync(path.join(OUT_TEST, 'data.js'), dataOut);
 
@@ -85,11 +94,12 @@ const appCss = cssRes.code;
 // ---------- 6) Dateien mit Inhalts-Hash schreiben ----------
 const names3 = { js: `app.${hash(appJs)}.js`, css: `app.${hash(appCss)}.css`, data: `data.${hash(dataOut)}.js` };
 for (const f of fonts) fs.writeFileSync(path.join(OUT, 'assets', f.name), f.buf);
+for (const e of emblems) fs.writeFileSync(path.join(OUT, 'assets', e.name), e.buf);
 fs.writeFileSync(path.join(OUT, 'assets', names3.js), appJs); fs.writeFileSync(path.join(OUT, 'assets', names3.css), appCss); fs.writeFileSync(path.join(OUT, 'assets', names3.data), dataOut);
 const swReg = `<script>\n  /* Service Worker: Offline-Cache und PWA-Installierbarkeit (sw.js liegt neben der index.html) */\n  if ('serviceWorker' in navigator) {\n    window.addEventListener('load', () => {\n      navigator.serviceWorker.register('sw.js').catch(err => console.info('BrainGap: Service Worker nicht registriert (z. B. kein HTTPS)', err));\n    });\n  }\n</script>`;
 const indexHtml = `<!DOCTYPE html>\n<html lang="de">\n<head>\n${headTags.join('\n')}\n${fonts.map(f => `<link rel="preload" href="assets/${f.name}" as="font" type="font/woff2" crossorigin>\n`).join('')}<link rel="stylesheet" href="assets/${names3.css}">\n</head>\n<body>\n<div id="root"></div>\n${footer}\n<script src="assets/${names3.data}" defer></script>\n<script src="assets/${names3.js}" defer></script>\n${swReg}\n</body>\n</html>\n`;
 fs.writeFileSync(path.join(OUT, 'index.html'), indexHtml);
-const buildAssets = [`assets/${names3.css}`, `assets/${names3.data}`, `assets/${names3.js}`, ...fonts.map(f => `assets/${f.name}`)];
+const buildAssets = [`assets/${names3.css}`, `assets/${names3.data}`, `assets/${names3.js}`, ...fonts.map(f => `assets/${f.name}`), ...emblems.map(e => `assets/${e.name}`)];
 fs.writeFileSync(path.join(OUT, 'sw.js'), fs.readFileSync(path.join(ROOT, 'sw.template.js'), 'utf8').replace('__VERSION__', VERSION).replace('__BUILD_ASSETS__', JSON.stringify(buildAssets, null, 2)));
 for (const f of ['manifest.json', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png']) { must(fs.existsSync(path.join(STATIC_DIR, f)), f + ' fehlt'); fs.copyFileSync(path.join(STATIC_DIR, f), path.join(OUT, f)); }
 
@@ -130,7 +140,7 @@ nav{display:flex;gap:0 14px;flex-wrap:wrap;font-size:15px}nav a{display:inline-b
 
 // ---------- 7) Vorschau in einer Datei (für die Artifact-Vorschau) ----------
 const esc = s => s.replace(/<\/script/gi, '<\\/script');
-fs.writeFileSync(path.join(OUT_PREVIEW, 'braingap-preview.html'), `<!DOCTYPE html>\n<html lang="de">\n<head>\n${headTags.filter(t => !/rel="(manifest|icon|apple-touch-icon)"/.test(t)).join('\n')}\n<style>${fonts.reduce((c, f) => c.split(`url(${f.name})`).join(`url(data:font/woff2;base64,${f.buf.toString('base64')})`), appCss)}</style>\n</head>\n<body>\n<div id="root"></div>\n${footer}\n<script>${esc(dataOut)}</script>\n<script>${esc(appJs)}</script>\n</body>\n</html>\n`);
+fs.writeFileSync(path.join(OUT_PREVIEW, 'braingap-preview.html'), `<!DOCTYPE html>\n<html lang="de">\n<head>\n${headTags.filter(t => !/rel="(manifest|icon|apple-touch-icon)"/.test(t)).join('\n')}\n<style>${fonts.reduce((c, f) => c.split(`url(${f.name})`).join(`url(data:font/woff2;base64,${f.buf.toString('base64')})`), appCss)}</style>\n</head>\n<body>\n<div id="root"></div>\n${footer}\n<script>${esc(dataOut)}</script>\n<script>${esc(emblems.reduce((c, e) => c.split('assets/' + e.name).join(`data:image/webp;base64,${e.buf.toString('base64')}`), appJs))}</script>\n</body>\n</html>\n`);
 
 // ---------- 8) Prüfungen und Bericht ----------
 const all = [indexHtml, appJs, appCss, dataOut, fs.readFileSync(path.join(OUT, 'sw.js'), 'utf8')].join('\n');

@@ -13,7 +13,11 @@ const read = p => readFileSync(join(root, p), 'utf8');
 
 // 1. index.html: welche gehashten Dateien werden geladen?
 const html = read('index.html');
-const htmlAssets = [...html.matchAll(/(?:href|src)="(assets\/[^"]+)"/g)].map(m => m[1]).sort();
+const htmlOnly = [...html.matchAll(/(?:href|src)="(assets\/[^"]+)"/g)].map(m => m[1]).sort();
+// Rang-Wappen werden nicht von der index.html, sondern aus dem App-Code geladen (assets/emblem-<liga>.<hash>.webp)
+const appFile = htmlOnly.find(a => /assets\/app\.[0-9a-f]{10}\.js$/.test(a));
+const emblemAssets = appFile && existsSync(join(root, appFile)) ? [...new Set([...readFileSync(join(root, appFile), 'utf8').matchAll(/assets\/emblem-[a-z]+\.[0-9a-f]{10}\.webp/g)].map(m => m[0]))] : [];
+const htmlAssets = [...htmlOnly, ...emblemAssets].sort();
 htmlAssets.length ? ok(`index.html lädt ${htmlAssets.length} Dateien aus assets/`) : fail('index.html lädt keine Dateien aus assets/');
 
 // 2. Jede Datei existiert und der Name enthält die ersten 10 Zeichen ihres SHA-256

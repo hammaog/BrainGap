@@ -172,8 +172,8 @@ const em=[...m.c.querySelectorAll('[data-emblem="gold"]')];
 check('Profil: großes Wappen (84 px, mit Hextech-Glow) plus Miniatur neben dem Rang',em.length===2&&em[0].style.width==='84px'&&!!em[0].querySelector('.rankglow')&&em[1].style.width==='22px'&&m.txt().includes('Gold 4'));
 const img=em[0].querySelector('img');const seq=[];seq.push(img.src);
 for(let i=0;i<3;i++){act(()=>{img.dispatchEvent(new window.Event('error'))});const cur=em[0].querySelector('img');if(cur)seq.push(cur.src);}
-check('Wappen-Quelle: CommunityDragon, 2. Pfad, dann iron.png, dann eingebautes Wappen',/rcp-fe-lol-shared-components\/global\/default\/gold\.png$/.test(seq[0])&&/ranked-emblem\/emblem-gold\.png$/.test(seq[1])&&/default\/iron\.png$/.test(seq[2])&&!!em[0].querySelector('[data-emblem-fallback]'),seq.join(' > '));
-check('Alle 10 Ligen haben ein Wappen-Mapping (iron bis challenger)',['iron','bronze','silver','gold','platinum','emerald','diamond','master','grandmaster','challenger'].every(t=>/communitydragon\.org/.test(api.emblemSrc(t)[0])&&api.emblemSrc(t)[0].endsWith('/'+t+'.png')));
+check('Wappen-Quelle (v33): selbst gehostetes offizielles Riot-Wappen, bei Fehler direkt das eingebaute Wappen',seq.length===1&&/assets\/emblems\/gold\.webp$/.test(seq[0])&&!!em[0].querySelector('[data-emblem-fallback]'),seq.join(' > '));
+check('Alle 10 Ligen haben ein Wappen-Mapping (iron bis challenger)',['iron','bronze','silver','gold','platinum','emerald','diamond','master','grandmaster','challenger'].every(t=>api.emblemSrc(t).length===1&&api.emblemSrc(t)[0]==='assets/emblems/'+t+'.webp'));
 click(m.c.querySelector('button[aria-label="Beschwörer-Icon ändern"]'));
 const picker=m.c.querySelector('[role="dialog"][aria-label="Beschwörer-Icon wählen"]');const icons=[...picker.querySelectorAll('[data-icon]')];
 check('Icon-Picker: 8 bis 10 Riot-Icons via Data Dragon (14.1.1)',icons.length>=8&&icons.length<=10&&icons.every(b=>/cdn\/14\.1\.1\/img\/profileicon\/\d+\.png$/.test(b.querySelector('img').src)),icons.length+' Icons');
